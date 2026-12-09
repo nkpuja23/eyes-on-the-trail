@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Eyes on the Trail — Offline Trail Marker Detection</title>
+  <title>Eyes on the Trail: Offline Trail Sign Finder</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
@@ -66,7 +66,7 @@
     }
 
     .topbar-inner {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
       padding: 0.75rem 1.25rem;
       display: flex;
@@ -130,7 +130,7 @@
       gap: 0.4rem;
     }
 
-    .pill-btn {
+    .pill-btn, .accent-select {
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--ink);
@@ -146,7 +146,7 @@
       transition: background 0.15s ease, border-color 0.15s ease;
     }
 
-    .pill-btn:hover { background: var(--surface-soft); }
+    .pill-btn:hover, .accent-select:hover { background: var(--surface-soft); }
     .pill-btn.active {
       background: var(--blaze-light);
       border-color: var(--blaze);
@@ -154,9 +154,30 @@
       font-weight: 600;
     }
 
+    .accent-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.2rem 0.65rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .accent-select {
+      border: none;
+      padding: 0.15rem 0.2rem;
+      font-weight: 600;
+      color: var(--forest);
+      background: transparent;
+      outline: none;
+    }
+
     /* Quick How-to-Use Banner */
     .guide-drawer {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
       padding: 0 1.25rem;
     }
@@ -711,7 +732,7 @@
   <!-- Top Navigation & Accessibility / Audio Bar -->
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="#overview" class="brand" onclick="switchTab('overview')">
+      <a href="#overview" class="brand" onclick="goToSection('overview')">
         <span class="brand-dot" aria-hidden="true"></span>
         Eyes on the Trail
       </a>
@@ -726,6 +747,16 @@
 
       <div class="utility-controls">
         <button id="guide-toggle" class="pill-btn" aria-expanded="false">? How to Use</button>
+
+        <label class="accent-wrap" for="voice-accent">
+          <span>Voice Accent:</span>
+          <select id="voice-accent" class="accent-select" aria-label="Choose reading voice accent">
+            <option value="indian">Indian</option>
+            <option value="british">British</option>
+            <option value="american" selected>American</option>
+          </select>
+        </label>
+
         <button id="view-mode-btn" class="pill-btn" title="Switch between single-tab view and full-page scroll">View: All Sections</button>
         <button id="forest-audio-btn" class="pill-btn" title="Play or pause soft forest bird sounds">Forest Sound: Off</button>
         <button id="contrast-btn" class="pill-btn">High Contrast</button>
@@ -740,19 +771,19 @@
       <div class="guide-steps">
         <div>
           <strong>1. Click Tabs or Scroll</strong>
-          Use the top tabs to jump to any section, or scroll smoothly from top to bottom.
+          Click any tab at the top to jump right to that part, or just scroll down the page.
         </div>
         <div>
           <strong>2. Build the 3D Phone</strong>
-          Scroll through the 5 steps—or click the step buttons—to see the offline camera model build piece by piece.
+          Scroll through the 5 steps, or click the step buttons, to watch the phone tool build up piece by piece.
         </div>
         <div>
-          <strong>3. Hover on ? Bubbles</strong>
-          Whenever you see a small <b>?</b> circle next to a tech word, hover or tap it for a plain-English explanation.
+          <strong>3. Tap or Hover on ? Bubbles</strong>
+          Whenever you see a small <b>?</b> circle next to a word, put your mouse on it or tap it to read an easy meaning.
         </div>
         <div>
-          <strong>4. Listen Anytime</strong>
-          Turn on <b>Forest Sound</b> in the top bar or click <b>Listen to Section</b> to have any section read aloud.
+          <strong>4. Pick a Voice Accent</strong>
+          Choose Indian, British, or American at the top, then click <b>Listen to Section</b> to hear the words read out loud.
         </div>
       </div>
       <button class="pill-btn" onclick="document.getElementById('guide-toggle').click()">Close</button>
@@ -765,34 +796,34 @@
     <section id="overview" class="tab-panel active-panel">
       <div class="hero-grid">
         <div>
-          <div class="eyebrow">Offline Trail Navigation • Nagapujitha Karthikeyan</div>
+          <div class="eyebrow">Offline Trail Helper by Nagapujitha Karthikeyan</div>
           <h1 class="hero-title">Helping phones spot hiking trail signs without internet.</h1>
           <p class="hero-sub">
-            Standard map apps freeze the moment you lose cell bars in the woods or mountains. This project shows how a phone's own camera and chip can run
+            Regular map apps freeze up as soon as you lose phone signal in the woods or mountains. This project shows how a phone's own camera and small brain chip can use
             <span class="term-wrap" tabindex="0">Edge AI
               <span class="q-bubble" aria-label="Explain Edge AI">?</span>
-              <span class="q-tip">Edge AI means your phone does all the thinking directly on its own chip instead of sending data over the internet to a faraway server.</span>
+              <span class="q-tip">Edge AI means your phone thinks on its own inside your hand, instead of sending questions over the internet to a big computer far away.</span>
             </span>
-            to spot faded paint marks on trees—even with zero Wi-Fi or service.
+            to spot faded paint marks on trees, even with zero Wi-Fi or cell bars.
           </p>
           <div class="hero-actions">
-            <button class="btn-primary" onclick="goToSection('assembly')">Explore 3D Build-Up</button>
+            <button class="btn-primary" onclick="goToSection('assembly')">See 3D Build-Up</button>
             <button class="btn-secondary" onclick="goToSection('simulator')">Try Weather Test</button>
             <button class="listen-btn" data-read="overview">🔊 Listen to Section</button>
           </div>
         </div>
 
-        <div class="status-card" aria-label="Comparison between cloud maps and offline trail vision">
+        <div class="status-card" aria-label="Comparison between regular maps and offline trail helper">
           <div class="status-row">
-            <span class="badge-off">NO SERVICE • CLOUD MAPS</span>
+            <span class="badge-off">NO SIGNAL: REGULAR MAPS</span>
             <p style="font-size:0.9rem; color:var(--ink-muted);">
-              Without signal, standard map apps cannot calculate new turns, draining your battery while searching for towers that are not there.
+              Without internet, regular map apps get stuck. Your phone wastes battery looking for cell towers that are not there.
             </p>
           </div>
           <div class="status-row">
-            <span class="badge-on">OFFLINE READY • EYES ON THE TRAIL</span>
+            <span class="badge-on">OFFLINE READY: EYES ON THE TRAIL</span>
             <p style="font-size:0.9rem; color:var(--ink-muted);">
-              The phone camera watches the trail live, spots weathered tree markers on its own chip, and points you toward the path while saving battery.
+              The phone camera looks at the path ahead, spots old paint marks on trees by itself, and helps keep you on the right trail.
             </p>
           </div>
         </div>
@@ -803,19 +834,19 @@
     <section id="assembly" class="tab-panel">
       <div class="section-header">
         <div>
-          <div class="eyebrow">Interactive 3D Model</div>
-          <h2>How the Offline Trail Detector Builds Up</h2>
+          <div class="eyebrow">3D Model</div>
+          <h2>How the Offline Trail Finder Builds Up</h2>
         </div>
         <button class="listen-btn" data-read="assembly">🔊 Listen to Section</button>
       </div>
 
       <div class="assembly-wrapper">
         <div class="canvas-sticky">
-          <div id="three-container" role="img" aria-label="Interactive 3D phone prototype assembling step by step"></div>
-          <div class="stage-pills" role="group" aria-label="Select 3D build step">
+          <div id="three-container" role="img" aria-label="3D phone model building up step by step"></div>
+          <div class="stage-pills" role="group" aria-label="Pick a 3D build step">
             <button class="stage-pill active" data-step="0">1. Phone Chip</button>
             <button class="stage-pill" data-step="1">2. Camera Eye</button>
-            <button class="stage-pill" data-step="2">3. Shrunk Model</button>
+            <button class="stage-pill" data-step="2">3. Shrunk Program</button>
             <button class="stage-pill" data-step="3">4. Two-Part Brain</button>
             <button class="stage-pill" data-step="4">5. Trail Lock</button>
           </div>
@@ -823,52 +854,52 @@
 
         <div class="steps-column">
           <article class="step-card active" data-step="0">
-            <div class="step-num">Step 01</div>
-            <h3>Local Phone Chip (No Internet Needed)</h3>
+            <div class="step-num">Step 1</div>
+            <h3>The Phone's Own Chip (No Internet Needed)</h3>
             <p>
-              Everything starts with the smartphone's built-in processor. Instead of sending trail photos to the cloud, all math happens right inside the phone in your hand.
+              Everything starts with the small chip already inside your phone. Instead of sending pictures over the internet, all the thinking happens right inside your phone.
             </p>
           </article>
 
           <article class="step-card" data-step="1">
-            <div class="step-num">Step 02</div>
-            <h3>Live Trail Camera View</h3>
+            <div class="step-num">Step 2</div>
+            <h3>The Live Trail Camera</h3>
             <p>
-              As you walk, the phone camera scans tree trunks, rocks, and posts ahead of you, looking for small painted trail blazes.
+              As you walk, your phone camera looks at tree trunks, rocks, and wooden posts ahead of you to search for painted trail signs.
             </p>
           </article>
 
           <article class="step-card" data-step="2">
-            <div class="step-num">Step 03</div>
-            <h3>Shrinking the Software with
-              <span class="term-wrap" tabindex="0">INT8 Quantization
+            <div class="step-num">Step 3</div>
+            <h3>Making the Program Tiny with
+              <span class="term-wrap" tabindex="0">INT8 Shrinking
                 <span class="q-bubble">?</span>
-                <span class="q-tip">A trick that rounds bulky decimal numbers into tiny whole numbers so the software runs fast without heating up or draining your battery.</span>
+                <span class="q-tip">A simple trick that turns long, heavy numbers into short, easy numbers so the phone stays cool and saves battery.</span>
               </span>
             </h3>
             <p>
-              Big computer vision programs normally drain phone batteries fast. Trimming extra connections and shrinking the numbers makes the program small and fast enough for an all-day hike.
+              Big picture programs usually drain a phone battery very fast. By cutting extra parts and using simpler numbers, the program stays small and fast for a long walk.
             </p>
           </article>
 
           <article class="step-card" data-step="3">
-            <div class="step-num">Step 04</div>
+            <div class="step-num">Step 4</div>
             <h3>A
               <span class="term-wrap" tabindex="0">Two-Part MobileNet Brain
                 <span class="q-bubble">?</span>
-                <span class="q-tip">MobileNet is a lightweight vision model split into two jobs: one part names the object, and the other draws a box around its exact spot.</span>
+                <span class="q-tip">MobileNet is a small vision program split into two helpers: one names what the sign is, and the other draws a box around where it sits.</span>
               </span>
             </h3>
             <p>
-              The detector works like two hiker instincts at once: one side recognizes <em>what</em> the object is (a faded blue trail mark), while the other side pinpoints <em>where</em> it sits beside the path.
+              The tool works like two hiker eyes at the same time. One side figures out <em>what</em> the mark is (a faded blue trail sign), and the other side shows <em>where</em> it is next to the path.
             </p>
           </article>
 
           <article class="step-card" data-step="4">
-            <div class="step-num">Step 05</div>
-            <h3>Weather-Trained Trail Lock</h3>
+            <div class="step-num">Step 5</div>
+            <h3>Weather-Ready Trail Lock</h3>
             <p>
-              Because the model practices on blurry, mossy, and sun-washed photos during training, it locks onto real weathered trail signs instead of getting confused by shadows.
+              Because the program practices on blurry, mossy, and bright sunny photos before your trip, it can lock onto real worn-out trail signs without getting tricked by shadows.
             </p>
           </article>
         </div>
@@ -879,8 +910,8 @@
     <section id="simulator" class="tab-panel">
       <div class="section-header">
         <div>
-          <div class="eyebrow">Hands-On Demo</div>
-          <h2>Test the Model in Real Trail Weather</h2>
+          <div class="eyebrow">Try It Yourself</div>
+          <h2>Test the Tool in Real Trail Weather</h2>
         </div>
         <button class="listen-btn" data-read="simulator">🔊 Listen to Section</button>
       </div>
@@ -888,10 +919,10 @@
       <div class="sim-box">
         <div class="sim-controls">
           <div>
-            <div style="font-size:0.8rem; font-weight:700; margin-bottom:0.4rem; color:var(--ink-muted);">1. CHOOSE SOFTWARE VERSION</div>
+            <div style="font-size:0.8rem; font-weight:700; margin-bottom:0.4rem; color:var(--ink-muted);">1. PICK WHICH PROGRAM TO TEST</div>
             <div class="btn-group" id="model-btns">
-              <button class="sim-btn" data-model="baseline">Standard Lab Model</button>
-              <button class="sim-btn active" data-model="proposed">My Weather-Trained Model</button>
+              <button class="sim-btn" data-model="baseline">Normal Lab Program</button>
+              <button class="sim-btn active" data-model="proposed">My Weather-Trained Program</button>
             </div>
           </div>
 
@@ -899,10 +930,10 @@
             <div style="font-size:0.8rem; font-weight:700; margin-bottom:0.4rem; color:var(--ink-muted);">2. PICK TRAIL WEATHER</div>
             <div class="btn-group" id="weather-btns">
               <button class="sim-btn active" data-weather="clean">Clear Day</button>
-              <button class="sim-btn" data-weather="glare">Bright Sun Glare</button>
+              <button class="sim-btn" data-weather="glare">Bright Sun</button>
               <button class="sim-btn" data-weather="moss">Moss &amp; Leaves</button>
-              <button class="sim-btn" data-weather="rain">Rain &amp; Blur</button>
-              <button class="sim-btn" data-weather="snow">Heavy Blizzard</button>
+              <button class="sim-btn" data-weather="rain">Rain &amp; Shake</button>
+              <button class="sim-btn" data-weather="snow">Heavy Snow</button>
             </div>
           </div>
         </div>
@@ -912,7 +943,7 @@
             <div class="tree-trunk">
               <div id="blaze-mark" class="trail-blaze"></div>
               <div id="detect-box" class="detect-box">
-                <span id="detect-label" class="detect-label">TRAIL MARK • 96%</span>
+                <span id="detect-label" class="detect-label">TRAIL SIGN: 96%</span>
               </div>
             </div>
             <div id="weather-overlay" class="weather-overlay"></div>
@@ -920,17 +951,17 @@
 
           <div class="sim-metrics">
             <div class="metric-item">
-              <div class="metric-label">Trail Marker Confidence</div>
-              <div id="metric-conf" class="metric-val" style="color:var(--forest);">96% — Locked On</div>
+              <div class="metric-label">How Sure the Phone Is</div>
+              <div id="metric-conf" class="metric-val" style="color:var(--forest);">96% (Locked On)</div>
             </div>
             <div class="metric-item">
               <div class="metric-label">Speed &amp; Battery Use</div>
-              <div id="metric-fps" class="metric-val">38 FPS • Low Battery</div>
+              <div id="metric-fps" class="metric-val">38 Frames/Sec (Low Battery)</div>
             </div>
             <div class="metric-item">
               <div class="metric-label">What Is Happening</div>
               <p id="metric-note" style="font-size:0.9rem; color:var(--ink-muted); margin-top:0.25rem;">
-                In clear light, both models easily spot the painted blue blaze on the tree trunk.
+                On a clear day, both programs easily see the bright blue paint mark on the tree.
               </p>
             </div>
           </div>
@@ -942,29 +973,29 @@
     <section id="research" class="tab-panel">
       <div class="section-header">
         <div>
-          <div class="eyebrow">What the Research Shows</div>
-          <h2>Lab Success vs. Real Outdoors</h2>
+          <div class="eyebrow">What Studies Show</div>
+          <h2>Clean Lab Tests vs. Messy Woods</h2>
         </div>
         <button class="listen-btn" data-read="research">🔊 Listen to Section</button>
       </div>
 
       <div class="cards-grid" style="margin-bottom:2.25rem;">
         <div class="info-card">
-          <h3>What Engineers Solved</h3>
+          <h3>What Works Already</h3>
           <p>
-            Studies in <em>IEEE Micro</em> and <em>MDPI Sensors</em> prove that shrinking vision models lets regular phones run fast offline without killing the battery.
+            Science papers in <em>IEEE Micro</em> and <em>MDPI Sensors</em> show that shrinking vision programs lets normal phones run fast offline without draining the battery.
           </p>
         </div>
         <div class="info-card">
           <h3>The Outdoor Problem</h3>
           <p>
-            Most models are tested on clean lab photos. Outside, trail paint fades, moss grows over signs, and bright sunlight washes out colors.
+            Most programs are tested on neat lab pictures. Outside in the woods, trail paint fades, green moss grows over signs, and bright sunlight washes out colors.
           </p>
         </div>
         <div class="info-card">
-          <h3>My Proposed Fix</h3>
+          <h3>My Fix</h3>
           <p>
-            Training a two-part MobileNet model on blurry, mossy, and shadowy trail photos teaches the phone to recognize shapes—not just bright paint.
+            Training a two-part MobileNet program on blurry, mossy, and shadowy trail pictures teaches the phone to spot shapes, not just bright paint.
           </p>
         </div>
       </div>
@@ -972,26 +1003,26 @@
       <h3 style="font-size:1.35rem; margin-bottom:1rem;">Three Honest Safety Limits</h3>
       <div class="cards-grid">
         <div class="info-card limit-card">
-          <h3>1. Snow and Thick Fog</h3>
+          <h3>1. Deep Snow and Thick Fog</h3>
           <p>
-            If a blizzard buries a tree sign under snow or dense fog hides the trail, no camera software can see through a physical wall.
+            If a snowstorm covers a tree sign in thick snow, or heavy fog blocks your view, no phone camera can see through a solid wall.
           </p>
         </div>
         <div class="info-card limit-card">
-          <h3>2. Phone Heat on Long Hikes</h3>
+          <h3>2. Warm Phones on Long Hikes</h3>
           <p>
-            Running a camera and AI model nonstop warms up consumer phones, which can slow the chip down during a full-day hike.
+            Running a camera and smart program nonstop warms up normal phones, which can slow the phone down during an all-day hike.
           </p>
         </div>
         <div class="info-card limit-card">
-          <h3>3. Unmarked Backcountry</h3>
+          <h3>3. Wild Areas With Zero Signs</h3>
           <p>
-            In wild areas with zero trail signs, a camera alone is not enough—phones also need
+            In wild places that have no trail signs at all, a camera alone is not enough. Phones also need
             <span class="term-wrap" tabindex="0">Sensor Backup
               <span class="q-bubble">?</span>
-              <span class="q-tip">Using the phone's built-in compass, step counter, and elevation sensor to track direction when no trail marks exist.</span>
+              <span class="q-tip">Using the phone's built-in compass and step counter to tell which way you are walking when there are no signs on trees.</span>
             </span>
-            to stay safe.
+            to keep hikers safe.
           </p>
         </div>
       </div>
@@ -1001,8 +1032,8 @@
     <section id="about" class="tab-panel">
       <div class="section-header">
         <div>
-          <div class="eyebrow">ENGLWRIT 112 • Multimodal Project</div>
-          <h2>Project Introduction &amp; Sources</h2>
+          <div class="eyebrow">ENGLWRIT 112 Project</div>
+          <h2>About This Project &amp; Sources</h2>
         </div>
         <button class="listen-btn" data-read="about">🔊 Listen to Section</button>
       </div>
@@ -1010,22 +1041,22 @@
       <div class="essay-box">
         <ul class="intro-list">
           <li>
-            <strong>Topic:</strong> For my final project, I turned my Unit 2 essay, "Eyes on the Trail," into an interactive website. I chose this topic because I love traveling and hiking, and I have lost count of how many times my phone has shown "No Service" right when I needed directions on a trail in places like Iceland or Bali. Standard map apps freeze when the internet drops because they depend on distant servers. I wanted to show everyday hikers and students how a phone's own camera and chip can work offline to recognize faded trail signs without Wi-Fi.
+            <strong>Topic:</strong> For my final project, I turned my Unit 2 paper, "Eyes on the Trail," into a website. I picked this topic because I love hiking and traveling, and my phone has shown "No Service" many times when I needed directions in places like Iceland and Bali. Regular map apps stop working when the internet drops because they need faraway computers to think. I wanted to show hikers and students how a phone's own camera and chip can spot faded trail signs with zero Wi-Fi.
           </li>
           <li>
-            <strong>Modes &amp; Audience:</strong> My website uses four modes: visual, spatial, written, and audio. The visual mode includes a 3D phone model that builds up piece by piece as you scroll, a weather test demo, and warm outdoor colors. The spatial mode organizes the page into clickable tabs and clean cards so visitors never feel overwhelmed. The written mode uses plain everyday words and hoverable <b>?</b> question-mark bubbles that explain tech terms only when you want them. The audio mode adds optional soft forest bird sounds and a "Listen" button on every section. My audience is hikers, travelers without cell service, and students or app makers curious about offline phone tools.
+            <strong>Modes &amp; Audience:</strong> My website uses four modes: pictures, layout, simple words, and sound. The pictures include a 3D phone model that builds up piece by piece as you scroll, a weather test box, and warm outdoor colors. The layout splits the page into easy tabs and clean cards so visitors never feel lost. The words are short and simple, with small <b>?</b> bubbles you can tap or hover on to learn big tech words. The sound mode adds optional forest bird sounds and a "Listen" button on every part with Indian, British, and American voice accents. My audience is hikers, travelers without cell signal, and students curious about offline phone tools.
           </li>
           <li>
-            <strong>Plan:</strong> I built the site using HTML, CSS, JavaScript, and Three.js for the 3D graphics, and hosted it for free on GitHub Pages. First, I turned my paper into five clear build-up steps and created an interactive weather simulator. After getting peer feedback from my classmates, I improved the site by adding top navigation tabs, a "How to Use" guide, hoverable <b>?</b> help bubbles to reduce text clutter, gentle forest audio, and a listen-aloud button for every section.
+            <strong>Plan:</strong> I built this website using HTML, CSS, JavaScript, and Three.js for the 3D phone, and put it online for free with GitHub Pages. First, I broke my paper into five easy steps and made the weather test box. After reading feedback from my classmates, I added top tabs, a "How to Use" box, hoverable <b>?</b> help bubbles so there are not too many words at once, forest bird sounds, and a listen button with three voice accents.
           </li>
           <li>
-            <strong>Innovation:</strong> Most computer vision research sits in dense academic papers filled with heavy math. My project turns that research into a hands-on experience where visitors build the offline phone brain layer by layer and test it in rain, glare, moss, and snow—while also learning where camera-based tools hit real safety limits.
+            <strong>Innovation:</strong> Most computer papers are full of hard math that regular people cannot read. My project turns that science into a fun tool where anyone can build the phone's offline brain step by step and test it in sun, moss, rain, and snow, while also learning when the tool stops working.
           </li>
           <li>
-            <strong>Circulation &amp; Accessibility:</strong> Because the site lives on GitHub Pages, anyone can open it from a single link on a phone or laptop without downloading an app. To make the site accessible for people with different needs, every section has a "Listen to Section" audio reader, a "High Contrast" toggle for sharper text, a "Reduce Motion" toggle for visitors sensitive to movement, and keyboard-friendly help bubbles.
+            <strong>Circulation &amp; Accessibility:</strong> Because the site is hosted on GitHub Pages, anyone can open it from one link on a phone or laptop without downloading an app. To make sure everyone can use it easily, every section has a "Listen to Section" audio button with accent choices, a "High Contrast" button for darker text, a "Reduce Motion" button to stop moving parts, and keyboard-friendly help bubbles.
           </li>
           <li>
-            <strong>Intended Impact:</strong> I hope this project helps hikers and travelers see both the usefulness and the real safety boundaries of offline phone navigation, encouraging smart, safe habits when exploring off the grid.
+            <strong>Intended Impact:</strong> I hope this project helps hikers and travelers see how offline phone cameras can help them stay on the trail, while reminding them to stay safe when snow, fog, or unmarked paths get in the way.
           </li>
         </ul>
 
@@ -1045,7 +1076,7 @@
   </main>
 
   <footer>
-    Eyes on the Trail • Built by Nagapujitha Karthikeyan • ENGLWRIT 112 Multimodal Project
+    Eyes on the Trail | Built by Nagapujitha Karthikeyan | ENGLWRIT 112 Project
   </footer>
 
   <script>
@@ -1111,7 +1142,7 @@
       document.querySelectorAll('.term-wrap.open').forEach(o => o.classList.remove('open'));
     });
 
-    /* 3. Audio Features: Forest Bird Ambience & Section Read-Aloud */
+    /* 3. Audio Features: Forest Bird Sounds & Section Read-Aloud with Accent Choice */
     let audioCtx = null;
     let birdTimer = null;
     let forestOn = false;
@@ -1156,7 +1187,52 @@
       }
     });
 
-    /* Text-to-Speech Section Reader */
+    /* Voice Accent Selection & Text-to-Speech Reader */
+    let availableVoices = [];
+    function loadVoices() {
+      if ('speechSynthesis' in window) {
+        availableVoices = window.speechSynthesis.getVoices();
+      }
+    }
+    loadVoices();
+    if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function pickVoiceForAccent(accent) {
+      if (!availableVoices.length) loadVoices();
+      const langMap = {
+        indian: ['en-IN', 'hi-IN'],
+        british: ['en-GB', 'en-UK'],
+        american: ['en-US']
+      };
+      const nameHints = {
+        indian: ['india', 'rishi', 'veena', 'heera', 'ravi', 'neerja'],
+        british: ['uk', 'british', 'daniel', 'serena', 'kate', 'oliver', 'arthur'],
+        american: ['us', 'american', 'samantha', 'alex', 'aria', 'guy', 'jenny']
+      };
+
+      const targetLangs = langMap[accent] || ['en-US'];
+      const hints = nameHints[accent] || [];
+
+      let match = availableVoices.find(v =>
+        targetLangs.some(code => v.lang.toLowerCase().includes(code.toLowerCase())) &&
+        hints.some(h => v.name.toLowerCase().includes(h))
+      );
+
+      if (!match) {
+        match = availableVoices.find(v =>
+          targetLangs.some(code => v.lang.toLowerCase().includes(code.toLowerCase()))
+        );
+      }
+
+      if (!match) {
+        match = availableVoices.find(v => v.lang.toLowerCase().startsWith('en'));
+      }
+
+      return match || null;
+    }
+
     let activeReadBtn = null;
     document.querySelectorAll('.listen-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1177,7 +1253,17 @@
           const clone = sec.cloneNode(true);
           clone.querySelectorAll('.q-tip, button').forEach(n => n.remove());
           const utter = new SpeechSynthesisUtterance(clone.innerText);
-          utter.rate = 0.98;
+
+          const chosenAccent = document.getElementById('voice-accent').value;
+          const chosenVoice = pickVoiceForAccent(chosenAccent);
+          if (chosenVoice) {
+            utter.voice = chosenVoice;
+            utter.lang = chosenVoice.lang;
+          } else {
+            utter.lang = chosenAccent === 'indian' ? 'en-IN' : (chosenAccent === 'british' ? 'en-GB' : 'en-US');
+          }
+
+          utter.rate = 0.96;
           utter.onend = () => {
             btn.classList.remove('speaking');
             btn.textContent = '🔊 Listen to Section';
@@ -1337,32 +1423,32 @@
       clean: {
         overlay: 'transparent',
         blazeOpacity: 1,
-        baseline: { conf: '94% — Locked On', color: '#22C55E', text: 'TRAIL MARK • 94%', fps: '40 FPS • Low Battery', note: 'In clean light, a standard model works well because the blue paint looks bright and clear.' },
-        proposed: { conf: '96% — Locked On', color: '#22C55E', text: 'TRAIL MARK • 96%', fps: '38 FPS • Low Battery', note: 'In clear light, the weather-trained model locks onto the trail blaze right away.' }
+        baseline: { conf: '94% (Locked On)', color: '#22C55E', text: 'TRAIL SIGN: 94%', fps: '40 Frames/Sec (Low Battery)', note: 'On a clear day, a normal program works well because the blue paint looks bright and clear.' },
+        proposed: { conf: '96% (Locked On)', color: '#22C55E', text: 'TRAIL SIGN: 96%', fps: '38 Frames/Sec (Low Battery)', note: 'On a clear day, my weather-trained program locks onto the trail mark right away.' }
       },
       glare: {
         overlay: 'radial-gradient(circle at 70% 25%, rgba(255,250,210,0.78), rgba(255,255,255,0.15))',
         blazeOpacity: 0.42,
-        baseline: { conf: '31% — Lost Marker', color: '#EF4444', text: 'UNCERTAIN • 31%', fps: '40 FPS • Low Battery', note: 'Bright afternoon sun washes out the blue color, causing the lab-trained model to lose track.' },
-        proposed: { conf: '88% — Locked On', color: '#22C55E', text: 'TRAIL MARK • 88%', fps: '38 FPS • Low Battery', note: 'Because it practiced on sun-glare images, the model still recognizes the mark shape.' }
+        baseline: { conf: '31% (Lost Sign)', color: '#EF4444', text: 'NOT SURE: 31%', fps: '40 Frames/Sec (Low Battery)', note: 'Bright afternoon sun washes out the blue color, so the normal program loses the sign.' },
+        proposed: { conf: '88% (Locked On)', color: '#22C55E', text: 'TRAIL SIGN: 88%', fps: '38 Frames/Sec (Low Battery)', note: 'Because it practiced on bright sun pictures, the program still knows the shape of the sign.' }
       },
       moss: {
         overlay: 'linear-gradient(135deg, rgba(45,90,39,0.55) 0%, transparent 65%)',
         blazeOpacity: 0.55,
-        baseline: { conf: '38% — Missed Sign', color: '#EF4444', text: 'BARK ONLY • 38%', fps: '40 FPS • Low Battery', note: 'Moss and leaves cover half the paint, fooling a model trained only on clean signs.' },
-        proposed: { conf: '85% — Locked On', color: '#22C55E', text: 'TRAIL MARK • 85%', fps: '38 FPS • Low Battery', note: 'The two-part brain spots the visible edge of the blaze even when moss covers part of it.' }
+        baseline: { conf: '38% (Missed Sign)', color: '#EF4444', text: 'ONLY BARK: 38%', fps: '40 Frames/Sec (Low Battery)', note: 'Green moss and leaves cover half the paint, fooling a program trained only on clean signs.' },
+        proposed: { conf: '85% (Locked On)', color: '#22C55E', text: 'TRAIL SIGN: 85%', fps: '38 Frames/Sec (Low Battery)', note: 'The two-part brain spots the clear edge of the paint mark even when moss hides part of it.' }
       },
       rain: {
         overlay: 'repeating-linear-gradient(105deg, rgba(200,220,235,0.28) 0px, rgba(200,220,235,0.28) 2px, transparent 2px, transparent 10px)',
         blazeOpacity: 0.62,
-        baseline: { conf: '29% — Blur Error', color: '#EF4444', text: 'BLURRED • 29%', fps: '39 FPS • Low Battery', note: 'Raindrops and walking motion blur the edges, causing the standard model to drop the marker.' },
-        proposed: { conf: '83% — Locked On', color: '#22C55E', text: 'TRAIL MARK • 83%', fps: '37 FPS • Low Battery', note: 'Motion-blur training keeps the bounding box steady while you walk in the rain.' }
+        baseline: { conf: '29% (Blurry Error)', color: '#EF4444', text: 'BLURRY: 29%', fps: '39 Frames/Sec (Low Battery)', note: 'Raindrops and walking shake make the edges blurry, causing the normal program to drop the sign.' },
+        proposed: { conf: '83% (Locked On)', color: '#22C55E', text: 'TRAIL SIGN: 83%', fps: '37 Frames/Sec (Low Battery)', note: 'Practice on shaky, rainy photos keeps the green box locked on while you walk.' }
       },
       snow: {
         overlay: 'rgba(248, 250, 252, 0.92)',
         blazeOpacity: 0.06,
-        baseline: { conf: '0% — Blocked by Snow', color: '#EF4444', text: 'NO VIEW • 0%', fps: 'Safety Limit Reached', note: 'Honest limit: heavy snow completely covers the sign, so no camera can see it.' },
-        proposed: { conf: '0% — Blocked by Snow', color: '#EF4444', text: 'USE COMPASS BACKUP', fps: 'Safety Limit Reached', note: 'Honest limit: when a blizzard hides the tree mark, the phone switches to compass and step sensors.' }
+        baseline: { conf: '0% (Covered by Snow)', color: '#EF4444', text: 'CANNOT SEE: 0%', fps: 'Safety Limit Reached', note: 'Honest limit: heavy snow covers the whole sign, so no camera can see through it.' },
+        proposed: { conf: '0% (Covered by Snow)', color: '#EF4444', text: 'USE COMPASS BACKUP', fps: 'Safety Limit Reached', note: 'Honest limit: when a snowstorm hides the tree sign, the phone switches to its compass and step counter.' }
       }
     };
 
