@@ -1,697 +1,936 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Eyes on the Trail — Offline Trail Navigation Project</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Three.js for step-by-step 3D model build-up -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <!-- Clean Editorial & Body Fonts -->
+  <title>Eyes on the Trail — Offline Trail Marker Detection</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            serif: ['Newsreader', 'Georgia', 'serif'],
-          },
-          colors: {
-            paper: '#FAF8F5',
-            stonewarm: '#F2EFE9',
-            borderwarm: '#E2DDD5',
-            ink: '#1C1B18',
-            muted: '#57534E',
-            pine: {
-              700: '#1E4D3B',
-              800: '#163A2C',
-              50: '#EEF5F1',
-              100: '#D7E8DF',
-            },
-            blaze: {
-              600: '#2B5B84',
-              50: '#EEF4F9',
-              100: '#D8E6F2',
-            },
-            clay: {
-              600: '#C85A32',
-              50: '#FDF2EE',
-            }
-          }
-        }
-      }
-    };
-  </script>
-
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
+    :root {
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --surface-soft: #F2EFE9;
+      --ink: #1C1B18;
+      --ink-muted: #57534E;
+      --forest: #1E4D3B;
+      --forest-light: #E8F1ED;
+      --blaze: #2B5B84;
+      --blaze-light: #EAF1F8;
+      --warn: #9A3412;
+      --warn-light: #FFF3ED;
+      --border: #E2DDD5;
+      --radius: 14px;
+      --shadow: 0 6px 24px rgba(28, 27, 24, 0.06);
+    }
+
+    body.high-contrast {
+      --bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --surface-soft: #F4F4F4;
+      --ink: #000000;
+      --ink-muted: #1A1A1A;
+      --forest: #0B3B28;
+      --blaze: #0E3A63;
+      --border: #1C1B18;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body.reduce-motion { scroll-behavior: auto; }
+
     body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background-color: #FAF8F5;
-      color: #1C1B18;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
       overflow-x: hidden;
     }
 
-    h1, h2, h3, .editorial-title {
-      font-family: 'Newsreader', Georgia, serif;
+    h1, h2, h3, .serif {
+      font-family: 'Lora', Georgia, serif;
+      font-weight: 600;
+      letter-spacing: -0.01em;
     }
 
-    /* Clean Paper Card Styling */
-    .journal-card {
-      background-color: #FFFFFF;
-      border: 1px solid #E2DDD5;
-      box-shadow: 0 2px 10px rgba(28, 27, 24, 0.04);
+    /* Top Navigation Bar & Tabs */
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(250, 248, 245, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
     }
 
-    /* High Contrast Mode Overrides */
-    body.high-contrast {
-      background-color: #FFFFFF !important;
-      color: #000000 !important;
-    }
-    body.high-contrast section,
-    body.high-contrast header,
-    body.high-contrast footer {
-      background-color: #FFFFFF !important;
-      color: #000000 !important;
-      border-color: #000000 !important;
-    }
-    body.high-contrast .journal-card {
-      background-color: #FFFFFF !important;
-      border: 2px solid #000000 !important;
-      box-shadow: none !important;
-    }
-    body.high-contrast p,
-    body.high-contrast li,
-    body.high-contrast span {
-      color: #000000 !important;
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
     }
 
-    /* Stop Motion Overrides */
-    body.reduced-motion * {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--forest);
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 18px;
+      border-radius: 3px;
+      background: var(--blaze);
+      display: inline-block;
+    }
+
+    nav.tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    nav.tabs button {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 0.42rem 0.8rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    nav.tabs button:hover {
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+
+    nav.tabs button.active {
+      background: var(--forest);
+      color: #FFFFFF;
+    }
+
+    .utility-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .pill-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 0.38rem 0.72rem;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pill-btn:hover { background: var(--surface-soft); }
+    .pill-btn.active {
+      background: var(--blaze-light);
+      border-color: var(--blaze);
+      color: var(--blaze);
+      font-weight: 600;
+    }
+
+    /* Quick How-to-Use Banner */
+    .guide-drawer {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    .guide-box {
+      margin-top: 0.9rem;
+      background: var(--forest-light);
+      border: 1px solid #C5DDD3;
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .guide-box.open { display: flex; }
+
+    .guide-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.85rem;
+      width: 100%;
+      font-size: 0.88rem;
+    }
+
+    .guide-steps strong { color: var(--forest); display: block; margin-bottom: 0.15rem; }
+
+    /* Container & Section Layouts */
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+
+    .tab-panel {
+      display: block;
+      padding-top: 1.5rem;
+      margin-bottom: 4.5rem;
+      scroll-margin-top: 82px;
+    }
+
+    body.tab-mode .tab-panel {
+      display: none;
+      margin-bottom: 2rem;
+    }
+
+    body.tab-mode .tab-panel.active-panel {
+      display: block;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      color: var(--blaze);
+      margin-bottom: 0.35rem;
+    }
+
+    .section-header h2 {
+      font-size: clamp(1.6rem, 3vw, 2.15rem);
+      color: var(--ink);
+    }
+
+    .listen-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--forest);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .listen-btn:hover { background: var(--forest-light); }
+    .listen-btn.speaking {
+      background: var(--forest);
+      color: #FFFFFF;
+      border-color: var(--forest);
+    }
+
+    /* Interactive Question Mark Help Bubbles */
+    .term-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-weight: 600;
+      color: var(--forest);
+    }
+
+    .q-bubble {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--blaze-light);
+      border: 1px solid var(--blaze);
+      color: var(--blaze);
+      font-size: 0.74rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      line-height: 1;
+      vertical-align: middle;
+    }
+
+    .q-tip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 250px;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 400;
+      line-height: 1.45;
+      padding: 0.65rem 0.8rem;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 50;
+    }
+
+    .term-wrap:hover .q-tip,
+    .term-wrap:focus-within .q-tip,
+    .term-wrap.open .q-tip {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Hero / Overview */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 2rem;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    @media (max-width: 860px) {
+      .hero-grid { grid-template-columns: 1fr; padding: 1.5rem; }
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 4vw, 2.85rem);
+      line-height: 1.18;
+      margin-bottom: 1rem;
+      color: var(--ink);
+    }
+
+    .hero-sub {
+      font-size: 1.05rem;
+      color: var(--ink-muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .btn-primary {
+      background: var(--forest);
+      color: #FFFFFF;
+      border: none;
+      padding: 0.75rem 1.3rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { opacity: 0.92; }
+
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 0.75rem 1.3rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .status-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+    }
+
+    .status-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .status-row:last-child { margin-bottom: 0; }
+
+    .badge-off {
+      display: inline-block;
+      background: var(--warn-light);
+      color: var(--warn);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      margin-bottom: 0.35rem;
+    }
+
+    .badge-on {
+      display: inline-block;
+      background: var(--forest-light);
+      color: var(--forest);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      margin-bottom: 0.35rem;
+    }
+
+    /* 3D Scroll & Step-by-Step Build-Up */
+    .assembly-wrapper {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .assembly-wrapper { grid-template-columns: 1fr; }
+    }
+
+    .canvas-sticky {
+      position: sticky;
+      top: 90px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1rem;
+      box-shadow: var(--shadow);
+    }
+
+    #three-container {
+      width: 100%;
+      height: 410px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #EEF3F0 0%, #FAF8F5 100%);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .stage-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.85rem;
+      justify-content: center;
+    }
+
+    .stage-pill {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .stage-pill.active {
+      background: var(--blaze);
+      color: #FFFFFF;
+      border-color: var(--blaze);
+    }
+
+    .steps-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+      cursor: pointer;
+    }
+
+    .step-card.active {
+      border-color: var(--blaze);
+      box-shadow: var(--shadow);
+    }
+
+    .step-num {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--blaze);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.3rem;
+    }
+
+    .step-card h3 {
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .step-card p {
+      font-size: 0.95rem;
+      color: var(--ink-muted);
+    }
+
+    /* Weather Stress-Test Simulator */
+    .sim-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .sim-btn {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      padding: 0.48rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .sim-btn.active {
+      background: var(--forest);
+      color: #FFFFFF;
+      border-color: var(--forest);
+    }
+
+    .sim-view {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      .sim-view { grid-template-columns: 1fr; }
+    }
+
+    .trail-viewport {
+      position: relative;
+      height: 300px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #98B8A8 0%, #4E6E5D 55%, #374A3E 100%);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tree-trunk {
+      width: 96px;
+      height: 100%;
+      background: #4A3B32;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .trail-blaze {
+      width: 34px;
+      height: 68px;
+      background: #2B6CB0;
+      border-radius: 4px;
+      transition: opacity 0.3s ease, filter 0.3s ease;
+    }
+
+    .weather-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+
+    .detect-box {
+      position: absolute;
+      width: 74px;
+      height: 108px;
+      border: 3px solid #22C55E;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .detect-label {
+      position: absolute;
+      top: -28px;
+      left: -3px;
+      background: #22C55E;
+      color: #052E16;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .sim-metrics {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+
+    .metric-item { margin-bottom: 1rem; }
+    .metric-item:last-child { margin-bottom: 0; }
+    .metric-label { font-size: 0.82rem; color: var(--ink-muted); font-weight: 600; }
+    .metric-val { font-size: 1.35rem; font-weight: 700; color: var(--ink); }
+
+    /* Cards Grid for Research & Limits */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+    }
+
+    .info-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 0.5rem;
+      color: var(--ink);
+    }
+
+    .info-card p {
+      font-size: 0.93rem;
+      color: var(--ink-muted);
+    }
+
+    .limit-card {
+      background: var(--warn-light);
+      border: 1px solid #F5C6B3;
+    }
+
+    .limit-card h3 { color: var(--warn); }
+
+    /* Project Introduction & Works Cited */
+    .essay-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: var(--shadow);
+    }
+
+    .intro-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      margin: 1.25rem 0 2rem;
+    }
+
+    .intro-list li {
+      padding-left: 1rem;
+      border-left: 3px solid var(--forest);
+      font-size: 0.96rem;
+    }
+
+    .intro-list strong { color: var(--forest); }
+
+    .citations {
+      border-top: 1px solid var(--border);
+      padding-top: 1.25rem;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+    }
+
+    .citations p {
+      padding-left: 1.5rem;
+      text-indent: -1.5rem;
+      margin-bottom: 0.55rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--ink-muted);
+      font-size: 0.86rem;
     }
   </style>
 </head>
-<body class="antialiased selection:bg-pine-100 selection:text-pine-800">
+<body>
 
-  <!-- Skip Link for Keyboard Users -->
-  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-pine-700 focus:text-white focus:font-medium">
-    Skip to main content
-  </a>
-
-  <!-- Simple Sticky Top Navigation Bar -->
-  <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur-sm border-b border-borderwarm">
-    <nav aria-label="Main Menu" class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-      <!-- Project Title -->
-      <a href="#top" class="flex items-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-pine-700 rounded-md">
-        <span class="w-3 h-3 rounded-sm bg-blaze-600 inline-block" aria-hidden="true"></span>
-        <span class="editorial-title font-bold text-xl text-ink tracking-tight">
-          Eyes on the Trail
-        </span>
+  <!-- Top Navigation & Accessibility / Audio Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#overview" class="brand" onclick="switchTab('overview')">
+        <span class="brand-dot" aria-hidden="true"></span>
+        Eyes on the Trail
       </a>
 
-      <!-- Desktop Menu Links -->
-      <div class="hidden lg:flex items-center gap-1 text-sm font-medium text-muted">
-        <a href="#top" class="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-stonewarm transition">Home</a>
-        <a href="#build-steps" class="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-stonewarm transition">How It Is Built</a>
-        <a href="#trail-test" class="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-stonewarm transition">Weather Test</a>
-        <a href="#research" class="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-stonewarm transition">My Research</a>
-        <a href="#limits" class="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-stonewarm transition">When It Won't Work</a>
-        <a href="#introduction" class="px-3 py-1.5 rounded-lg text-pine-700 bg-pine-50 hover:bg-pine-100 font-semibold transition">
-          Project Introduction
-        </a>
-      </div>
+      <nav class="tabs" aria-label="Website Sections">
+        <button class="tab-btn active" data-target="overview">Overview</button>
+        <button class="tab-btn" data-target="assembly">3D Build-Up</button>
+        <button class="tab-btn" data-target="simulator">Weather Test</button>
+        <button class="tab-btn" data-target="research">Research &amp; Limits</button>
+        <button class="tab-btn" data-target="about">About Project</button>
+      </nav>
 
-      <!-- Simple Accessibility Buttons & Mobile Menu Button -->
-      <div class="flex items-center gap-2">
-        <button
-          id="btn-contrast"
-          type="button"
-          aria-pressed="false"
-          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-borderwarm text-ink hover:bg-stonewarm transition focus:outline-none focus:ring-2 focus:ring-pine-700"
-        >
-          High Contrast
-        </button>
-        <button
-          id="btn-motion"
-          type="button"
-          aria-pressed="false"
-          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-borderwarm text-ink hover:bg-stonewarm transition focus:outline-none focus:ring-2 focus:ring-pine-700"
-        >
-          Stop Motion
-        </button>
-        <button
-          id="btn-mobile-menu"
-          type="button"
-          aria-expanded="false"
-          aria-controls="mobile-nav-drawer"
-          class="lg:hidden p-2 rounded-lg bg-white border border-borderwarm text-ink hover:bg-stonewarm focus:outline-none focus:ring-2 focus:ring-pine-700"
-          aria-label="Open menu"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-      </div>
-    </nav>
-
-    <!-- Mobile Navigation Menu -->
-    <div id="mobile-nav-drawer" class="hidden lg:hidden border-t border-borderwarm bg-paper px-4 py-3">
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm font-medium text-ink">
-        <a href="#top" class="mobile-nav-link px-3 py-2 rounded-lg bg-white border border-borderwarm">1. Home</a>
-        <a href="#build-steps" class="mobile-nav-link px-3 py-2 rounded-lg bg-white border border-borderwarm">2. How It Is Built</a>
-        <a href="#trail-test" class="mobile-nav-link px-3 py-2 rounded-lg bg-white border border-borderwarm">3. Weather Test</a>
-        <a href="#research" class="mobile-nav-link px-3 py-2 rounded-lg bg-white border border-borderwarm">4. My Research</a>
-        <a href="#limits" class="mobile-nav-link px-3 py-2 rounded-lg bg-white border border-borderwarm">5. Limits</a>
-        <a href="#introduction" class="mobile-nav-link px-3 py-2 rounded-lg bg-pine-50 border border-pine-700/30 text-pine-700 font-semibold">6. Project Intro</a>
+      <div class="utility-controls">
+        <button id="guide-toggle" class="pill-btn" aria-expanded="false">? How to Use</button>
+        <button id="view-mode-btn" class="pill-btn" title="Switch between single-tab view and full-page scroll">View: All Sections</button>
+        <button id="forest-audio-btn" class="pill-btn" title="Play or pause soft forest bird sounds">Forest Sound: Off</button>
+        <button id="contrast-btn" class="pill-btn">High Contrast</button>
+        <button id="motion-btn" class="pill-btn">Reduce Motion</button>
       </div>
     </div>
   </header>
 
-  <main id="main-content">
-
-    <!-- ===================================================================== -->
-    <!-- SECTION 1: HERO / OPENING OVERVIEW                                    -->
-    <!-- ===================================================================== -->
-    <section id="top" class="relative py-16 sm:py-24 px-4 sm:px-6 overflow-hidden border-b border-borderwarm">
-      <!-- Subtle Topographic Map Lines in Warm Stone -->
-      <canvas id="hero-topo-canvas" aria-hidden="true" class="absolute inset-0 w-full h-full opacity-65 pointer-events-none"></canvas>
-
-      <div class="relative z-10 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <!-- Left Side: Plain-Language Story & Title -->
-        <div class="lg:col-span-7 space-y-5">
-          <p class="text-sm font-medium text-pine-700">
-            Nagapujitha Karthikeyan • ENGLWRIT 112 
-          </p>
-
-          <h1 class="text-4xl sm:text-6xl font-bold tracking-tight text-ink leading-[1.1]">
-            Eyes on the Trail
-          </h1>
-
-          <p class="text-lg sm:text-xl text-muted leading-relaxed max-w-2xl">
-            Finding hiking trail markers on your phone without internet service. When you lose cell signal on a mountain path, standard map apps freeze. So, I designed a small offline AI tool that uses your phone's own camera and chip to spot faded paint markers on trees.
-          </p>
-
-          <div class="flex flex-wrap items-center gap-3 pt-2">
-            <a href="#build-steps" class="px-5 py-3 rounded-xl bg-pine-700 text-white font-medium text-sm hover:bg-pine-800 transition focus:outline-none focus:ring-2 focus:ring-pine-700 focus:ring-offset-2">
-              See How It Builds Step by Step ↓
-            </a>
-            <a href="#introduction" class="px-5 py-3 rounded-xl bg-white border border-borderwarm text-ink hover:bg-stonewarm font-medium text-sm transition focus:outline-none focus:ring-2 focus:ring-pine-700">
-              Read Project Introduction
-            </a>
-          </div>
-        </div>
-
-        <!-- Right Side: Clean Phone Preview Card -->
-        <div class="lg:col-span-5">
-          <div class="journal-card rounded-2xl p-5 sm:p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-borderwarm pb-3">
-              <span class="text-xs font-semibold text-clay-600 bg-clay-50 px-2.5 py-1 rounded-md">
-                Phone Signal: No Service
-              </span>
-              <span class="text-xs font-semibold text-pine-700 bg-pine-50 px-2.5 py-1 rounded-md">
-                Running Offline on Phone
-              </span>
-            </div>
-
-            <!-- Simple Trail Tree & Blue Blaze Illustration -->
-            <div class="relative rounded-xl overflow-hidden border border-borderwarm bg-stonewarm h-48">
-              <svg viewBox="0 0 320 160" class="w-full h-full object-cover" aria-label="Example phone camera screen showing a box drawn around a blue trail marker on a tree">
-                <!-- Soft daylight sky and forest background -->
-                <rect width="320" height="160" fill="#E8ECE6" />
-                <rect y="118" width="320" height="42" fill="#D5DDD0" />
-                <!-- Distant trees -->
-                <rect x="36" y="18" width="16" height="110" fill="#B8C4B4" rx="3" />
-                <rect x="262" y="12" width="20" height="115" fill="#B8C4B4" rx="3" />
-                <!-- Main tree trunk -->
-                <rect x="130" y="0" width="60" height="145" fill="#6E6259" />
-                <!-- Moss patches -->
-                <ellipse cx="144" cy="56" rx="12" ry="8" fill="#5D7A5E" opacity="0.8" />
-                <ellipse cx="174" cy="102" rx="11" ry="14" fill="#5D7A5E" opacity="0.75" />
-                <!-- Painted blue trail marker -->
-                <rect x="151" y="60" width="18" height="34" rx="2" fill="#2B5B84" />
-                <!-- Detection box around marker -->
-                <rect x="144" y="53" width="32" height="48" rx="3" fill="none" stroke="#1E4D3B" stroke-width="2.5" />
-                <rect x="122" y="34" width="76" height="16" rx="3" fill="#1E4D3B" />
-                <text x="160" y="45" fill="#FFFFFF" font-size="9" font-family="Inter, sans-serif" font-weight="600" text-anchor="middle">
-                  Trail Marker (94%)
-                </text>
-              </svg>
-            </div>
-
-            <!-- Simple Plain-Language Summary Numbers -->
-            <div class="grid grid-cols-3 gap-2.5 text-center">
-              <div class="rounded-xl bg-paper p-3 border border-borderwarm">
-                <div class="text-base sm:text-lg font-bold text-ink">0 KB</div>
-                <div class="text-xs text-muted mt-0.5">Internet Used</div>
-              </div>
-              <div class="rounded-xl bg-paper p-3 border border-borderwarm">
-                <div class="text-base sm:text-lg font-bold text-pine-700">38 FPS</div>
-                <div class="text-xs text-muted mt-0.5">Live Video Speed</div>
-              </div>
-              <div class="rounded-xl bg-paper p-3 border border-borderwarm">
-                <div class="text-base sm:text-lg font-bold text-blaze-600">8-Bit</div>
-                <div class="text-xs text-muted mt-0.5">Small Model Size</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- SECTION 2: STEP-BY-STEP 3D MODEL BUILD-UP                             -->
-    <!-- ===================================================================== -->
-    <section id="build-steps" class="relative bg-stonewarm/60 border-b border-borderwarm">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-6 text-center">
-        <p class="text-sm font-medium text-pine-700">Step-by-Step 3D View</p>
-        <h2 class="text-3xl sm:text-4xl font-bold text-ink mt-1">
-          How the Prototype Builds Up Part by Part
-        </h2>
-        <p class="text-muted text-sm sm:text-base max-w-2xl mx-auto mt-2.5">
-          Scroll down slowly—or click any step below—to see how the phone hardware and software layers come together to spot trail markers without Wi-Fi.
-        </p>
-
-        <!-- Step Selector Pills -->
-        <div role="tablist" aria-label="Prototype build steps" class="mt-5 flex flex-wrap justify-center gap-2">
-          <button type="button" data-step-jump="0" class="step-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-pine-700 text-white transition">
-            Step 1: Phone Chip
-          </button>
-          <button type="button" data-step-jump="1" class="step-pill px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-borderwarm text-ink hover:bg-stonewarm transition">
-            Step 2: Camera View
-          </button>
-          <button type="button" data-step-jump="2" class="step-pill px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-borderwarm text-ink hover:bg-stonewarm transition">
-            Step 3: Shrinking the Model
-          </button>
-          <button type="button" data-step-jump="3" class="step-pill px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-borderwarm text-ink hover:bg-stonewarm transition">
-            Step 4: Two-Part Brain
-          </button>
-          <button type="button" data-step-jump="4" class="step-pill px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-borderwarm text-ink hover:bg-stonewarm transition">
-            Step 5: Spotting the Marker
-          </button>
-        </div>
-      </div>
-
-      <!-- Sticky Scroll Track -->
-      <div id="scrolly-track" class="relative lg:h-[360vh]">
-        <div class="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row items-center gap-6 lg:gap-10">
-
-          <!-- Left: Clean Warm Studio 3D Canvas -->
-          <div class="relative w-full lg:w-7/12 h-[340px] sm:h-[420px] lg:h-[72vh] rounded-2xl journal-card overflow-hidden">
-            <canvas id="prototype-3d-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing" aria-label="3D model of the phone and trail detection parts building step by step"></canvas>
-
-            <!-- Top Bar inside 3D Box -->
-            <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
-              <span id="hud-3d-stage-label" class="px-3 py-1 rounded-lg bg-white/95 border border-borderwarm text-xs font-semibold text-ink shadow-sm">
-                Step 1 of 5: Phone &amp; Local Chip
-              </span>
-              <span class="hidden sm:inline-block px-3 py-1 rounded-lg bg-white/95 border border-borderwarm text-xs text-muted shadow-sm">
-                Drag with mouse to turn
-              </span>
-            </div>
-
-            <!-- Bottom Progress Bar -->
-            <div class="absolute bottom-3.5 left-3.5 right-3.5 bg-white/95 border border-borderwarm rounded-xl px-3.5 py-2 pointer-events-none">
-              <div class="flex justify-between text-xs text-muted mb-1">
-                <span>Build Progress</span>
-                <span id="hud-3d-percent" class="font-semibold text-ink">20%</span>
-              </div>
-              <div class="w-full h-1.5 rounded-full bg-stonewarm overflow-hidden">
-                <div id="hud-3d-progress-bar" class="h-full bg-pine-700 transition-all duration-150" style="width: 20%"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right: Plain-Language Description Cards -->
-          <div class="w-full lg:w-5/12">
-            <!-- Step 1 -->
-            <article data-step-card="0" class="step-card journal-card rounded-2xl p-6 sm:p-7 space-y-3.5">
-              <div class="text-xs font-semibold text-pine-700">Step 1 of 5</div>
-              <h3 class="text-2xl sm:text-3xl font-bold text-ink">
-                Using Your Phone's Own Chip
-              </h3>
-              <p class="text-muted text-sm sm:text-base leading-relaxed">
-                Normal map apps send your location over the internet to distant computers to load maps. When you hike in remote places like Iceland or Bali and your phone says <strong>"No Service,"</strong> those apps freeze and waste battery looking for signal.
-              </p>
-              <p class="text-muted text-sm sm:text-base leading-relaxed">
-                Instead of using the internet, this tool runs directly on the chip already inside your smartphone. Everything works completely offline.
-              </p>
-            </article>
-
-            <!-- Step 2 -->
-            <article data-step-card="1" class="step-card hidden journal-card rounded-2xl p-6 sm:p-7 space-y-3.5">
-              <div class="text-xs font-semibold text-blaze-600">Step 2 of 5</div>
-              <h3 class="text-2xl sm:text-3xl font-bold text-ink">
-                Looking Through the Phone Camera
-              </h3>
-              <p class="text-muted text-sm sm:text-base leading-relaxed">
-                Next, the phone's camera acts like a pair of eyes watching the trail ahead of you as you walk.
-              </p>
-              <p class="text-muted text-sm sm:text-base leading-relaxed">
-                Unlike city streets with bright metal road signs, hiking trails use small painted marks on tree trunks. Over time, rain fades the paint, moss grows over it, and branches block the view.
-              </p>
-            </article>
-
-            <!-- Step 3 -->
-            <article data-step-card="2" class="step-card hidden journal-card rounded-2xl p-6 sm:p-7 space-y-3.5">
-              <div class="text-xs font-semibold text-pine-700">Step 3 of 5</div>
-              <h3 class="text-2xl sm:text-3xl font-bold text-ink">
-                Shrinking the AI So It Fits on a Phone
-              </h3>
-              <p class="text-muted text-sm sm:text-base leading-relaxed">
-                Big AI programs are too heavy for a phone and drain the battery fast. To make the program light and fast, I use two simple tricks:
-              </p>
-              <ul class="space-y-2 text-sm text-muted">
-                <li class="flex items-start gap-2">
-                  <span class="text-pine-700 font-bold">•</span>
-                  <span><strong class="text-ink">Weight Pruning:</strong> Cuts away extra, unneeded connections inside the program—just like trimming dead branches off a tree.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-blaze-600 font-bold">•</span>
-                  <span><strong class="text-ink">INT8 Quantization:</strong> Changes long decimal numbers into simple 8-bit whole numbers so the phone uses much less memory and battery.</span>
-                </li>
-              </ul>
-            </article>
-
-            <!-- Step 4 -->
-            <article data-step-card="3" class="step-card hidden journal-card rounded-2xl p-6 sm:p-7 space-y-3.5">
-              <div class="text-xs font-semibold text-blaze-600">Step 4 of 5</div>
-              <h3 class="text-2xl sm:text-3xl font-bold text-ink">
-                A Two-Part MobileNet Design
-              </h3>
-              <p class="text-muted text-sm sm:text-base leading-relaxed">
-                I use a lightweight model called <strong>MobileNetV2</strong> with two jobs running at the exact same time—just like how a hiker uses two instincts together:
-              </p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div class="p-3.5 rounded-xl bg-pine-50 border border-pine-100">
-                  <div class="text-xs font-bold text-pine-700">Part 1: What Is It?</div>
-                  <div class="text-xs text-ink mt-1">Checks if the spot on the tree is a real trail marker (classification).</div>
-                </div>
-                <div class="p-3.5 rounded-xl bg-blaze-50 border border-blaze-100">
-                  <div class="text-xs font-bold text-blaze-600">Part 2: Where Is It?</div>
-                  <div class="text-xs text-ink mt-1">Draws a box around the exact spot on your screen (bounding-box regression).</div>
-                </div>
-              </div>
-            </article>
-
-            <!-- Step 5 -->
-            <article data-step-card="4" class="step-card hidden journal-card rounded-2xl p-6 sm:p-7 space-y-3.5">
-              <div class="text-xs font-semibold text-pine-700">Step 5 of 5</div>
-              <h3 class="text-2xl sm:text-3xl font-bold text-ink">
-                Training for Messy Outdoor Weather
-              </h3>
-              <p class="text-muted text-sm sm:text-base leading-relaxed">
-                Most small models fail outdoors because they are only trained on clean, bright photos. I train this two-part model on messy trail photos with added shadows, blur, and low contrast.
-              </p>
-              <p class="text-muted text-sm sm:text-base leading-relaxed">
-                That way, the model learns the shape of the marker and tree bark—keeping a steady box around the trail marker even in harsh sunlight or light rain.
-              </p>
-            </article>
-
-            <!-- Simple Previous / Next Buttons -->
-            <div class="mt-4 flex items-center justify-between">
-              <button type="button" id="btn-prev-step" class="px-4 py-2 rounded-xl bg-white border border-borderwarm text-xs font-medium text-ink hover:bg-stonewarm transition">
-                ← Previous Step
-              </button>
-              <span class="text-xs text-muted">Scroll or click to move</span>
-              <button type="button" id="btn-next-step" class="px-4 py-2 rounded-xl bg-pine-700 text-xs font-medium text-white hover:bg-pine-800 transition">
-                Next Step →
-              </button>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- SECTION 3: INTERACTIVE WEATHER & TRAIL MARKER TEST                    -->
-    <!-- ===================================================================== -->
-    <section id="trail-test" class="py-20 px-4 sm:px-6 bg-paper border-b border-borderwarm">
-      <div class="max-w-6xl mx-auto">
-        <div class="max-w-2xl">
-          <p class="text-sm font-medium text-pine-700">Interactive Demo</p>
-          <h2 class="text-3xl sm:text-4xl font-bold text-ink mt-1">
-            Test the Model in Different Trail Weather
-          </h2>
-          <p class="text-muted text-base mt-2.5 leading-relaxed">
-            Pick a model and change the weather below to see why a standard small model gets confused outdoors while our updated model stays locked onto the trail marker.
-          </p>
-        </div>
-
-        <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <!-- Left Controls -->
-          <div class="lg:col-span-5 journal-card rounded-2xl p-6 space-y-6">
-            <!-- Model Choice -->
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wide text-muted mb-2.5">
-                1. Choose a Model
-              </label>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="group" aria-label="Choose model">
-                <button type="button" data-model="baseline" class="model-toggle-btn p-3.5 rounded-xl text-left border border-borderwarm bg-paper text-ink hover:bg-stonewarm transition">
-                  <div class="text-sm font-semibold">Standard Small Model</div>
-                  <div class="text-xs text-muted mt-0.5">Trained only on clean photos</div>
-                </button>
-                <button type="button" data-model="dualhead" class="model-toggle-btn p-3.5 rounded-xl text-left border-2 border-pine-700 bg-pine-50 text-ink transition">
-                  <div class="text-sm font-semibold text-pine-800">My Two-Part Model</div>
-                  <div class="text-xs text-pine-700 mt-0.5">Trained on messy trail photos</div>
-                </button>
-              </div>
-            </div>
-
-            <!-- Weather Choice -->
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wide text-muted mb-2.5">
-                2. Choose Trail Condition
-              </label>
-              <div class="space-y-2" role="group" aria-label="Choose trail weather">
-                <button type="button" data-weather="clean" class="weather-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 border-ink bg-ink text-white text-sm font-medium transition">
-                  <span>Clear Day (Clean Photo)</span>
-                  <span class="text-xs opacity-80">Easy</span>
-                </button>
-                <button type="button" data-weather="glare" class="weather-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border border-borderwarm bg-white text-ink hover:bg-stonewarm text-sm font-medium transition">
-                  <span>Bright Afternoon Sun Glare</span>
-                  <span class="text-xs text-muted">Washed Out</span>
-                </button>
-                <button type="button" data-weather="moss" class="weather-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border border-borderwarm bg-white text-ink hover:bg-stonewarm text-sm font-medium transition">
-                  <span>Moss &amp; Leaves Covering Marker</span>
-                  <span class="text-xs text-muted">Half Hidden</span>
-                </button>
-                <button type="button" data-weather="rain" class="weather-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border border-borderwarm bg-white text-ink hover:bg-stonewarm text-sm font-medium transition">
-                  <span>Rain &amp; Walking Motion Blur</span>
-                  <span class="text-xs text-muted">Blurry</span>
-                </button>
-                <button type="button" data-weather="blizzard" class="weather-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border border-borderwarm bg-white text-ink hover:bg-stonewarm text-sm font-medium transition">
-                  <span>Heavy Snowstorm (6 Inches of Snow)</span>
-                  <span class="text-xs text-clay-600 font-medium">Blocked</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Camera Screen & Results -->
-          <div class="lg:col-span-7 space-y-4">
-            <div class="relative rounded-2xl overflow-hidden journal-card">
-              <canvas id="wilderness-sim-canvas" class="w-full h-[310px] sm:h-[360px] block" aria-label="Simulated phone camera detecting a trail marker in different weather"></canvas>
-
-              <div class="absolute top-3.5 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                <span id="sim-badge-model" class="px-3 py-1 rounded-lg bg-white/95 border border-borderwarm text-ink text-xs font-semibold shadow-sm">
-                  Model: My Two-Part MobileNetV2
-                </span>
-                <span id="sim-badge-status" class="px-3 py-1 rounded-lg bg-pine-700 text-white text-xs font-semibold shadow-sm">
-                  Marker Found
-                </span>
-              </div>
-            </div>
-
-            <!-- 4 Simple Metric Boxes -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div class="journal-card rounded-xl p-3.5">
-                <div class="text-xs text-muted">How Sure It Is</div>
-                <div id="metric-conf" class="text-xl font-bold text-ink mt-1">97.6%</div>
-              </div>
-              <div class="journal-card rounded-xl p-3.5">
-                <div class="text-xs text-muted">Box Accuracy</div>
-                <div id="metric-iou" class="text-xl font-bold text-pine-700 mt-1">96%</div>
-              </div>
-              <div class="journal-card rounded-xl p-3.5">
-                <div class="text-xs text-muted">Video Speed</div>
-                <div id="metric-fps" class="text-xl font-bold text-ink mt-1">38 FPS</div>
-              </div>
-              <div class="journal-card rounded-xl p-3.5">
-                <div class="text-xs text-muted">Battery Use</div>
-                <div id="metric-battery" class="text-xl font-bold text-blaze-600 mt-1">Low</div>
-              </div>
-            </div>
-
-            <!-- Simple Explanation Note -->
-            <div id="sim-explanation" class="journal-card rounded-xl p-4 text-sm text-ink leading-relaxed border-l-4 border-l-pine-700">
-              On a clear day, both models easily spot the blue paint marker on the tree because the lighting is bright and nothing is blocking it.
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- SECTION 4: WHAT MY RESEARCH PAPER ADDS                                -->
-    <!-- ===================================================================== -->
-    <section id="research" class="py-20 px-4 sm:px-6 bg-stonewarm/60 border-b border-borderwarm">
-      <div class="max-w-6xl mx-auto">
-        <div class="max-w-2xl">
-          <p class="text-sm font-medium text-pine-700">Research Summary</p>
-          <h2 class="text-3xl sm:text-4xl font-bold text-ink mt-1">
-            How My Project Fits Into Current Research
-          </h2>
-          <p class="text-muted text-base mt-2.5 leading-relaxed">
-            Computer scientists have already figured out how to shrink vision models onto phones. My paper focuses on making those small models actually work on messy outdoor trails.
-          </p>
-        </div>
-
-        <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <!-- Column 1 -->
-          <div class="journal-card rounded-2xl p-6 flex flex-col justify-between space-y-5">
-            <div class="space-y-3">
-              <span class="inline-block text-xs font-semibold text-muted bg-stonewarm px-2.5 py-1 rounded-md">
-                1. What Others Already Did
-              </span>
-              <h3 class="text-2xl font-bold text-ink">
-                Making Models Small Enough for Phones
-              </h3>
-              <p class="text-sm text-muted leading-relaxed">
-                Studies in <em>IEEE Micro</em> and <em>MDPI Sensors</em> show that weight pruning and 8-bit quantization let phone chips run image recognition offline without draining the battery.
-              </p>
-              <p class="text-sm text-muted leading-relaxed">
-                Most researchers focused on the math problem: shrinking the file size so it fits on a phone.
-              </p>
-            </div>
-            <div class="pt-3 border-t border-borderwarm text-xs text-muted">
-              Sources: IEEE Micro (2023) &amp; MDPI Sensors (2024)
-            </div>
-          </div>
-
-          <!-- Column 2 -->
-          <div class="journal-card rounded-2xl p-6 flex flex-col justify-between space-y-5">
-            <div class="space-y-3">
-              <span class="inline-block text-xs font-semibold text-clay-600 bg-clay-50 px-2.5 py-1 rounded-md">
-                2. What Is Still Missing
-              </span>
-              <h3 class="text-2xl font-bold text-ink">
-                Clean Labs vs. Messy Nature
-              </h3>
-              <p class="text-sm text-muted leading-relaxed">
-                Researchers like Epstein et al. note that outdoor trails are nothing like clean lab tests. In real forests, trail paint is faded by storms, covered by leaves, or washed out by bright sun.
-              </p>
-              <p class="text-sm text-muted leading-relaxed">
-                When a model is shrunk to 8-bit numbers, it loses fine detail—so models trained only on clean lab photos fail outdoors.
-              </p>
-            </div>
-            <div class="pt-3 border-t border-borderwarm text-xs text-muted">
-              Sources: Epstein et al. (2016) &amp; Towards Data Science (2023)
-            </div>
-          </div>
-
-          <!-- Column 3 -->
-          <div class="journal-card rounded-2xl p-6 border-t-4 border-t-pine-700 flex flex-col justify-between space-y-5">
-            <div class="space-y-3">
-              <span class="inline-block text-xs font-semibold text-pine-700 bg-pine-50 px-2.5 py-1 rounded-md">
-                3. My Contribution
-              </span>
-              <h3 class="text-2xl font-bold text-ink">
-                Training a Two-Part Model on Damaged Markers
-              </h3>
-              <p class="text-sm text-muted leading-relaxed">
-                Building on Lokhande &amp; Ganorkar (MobileNetV2 on small devices) and Sünderhauf et al. (spotting landmarks across seasons), I propose training a two-part MobileNetV2 on weathered trail markers.
-              </p>
-              <p class="text-sm text-muted leading-relaxed">
-                By adding blur, shadows, and low-contrast filters during training, the model learns marker shapes instead of relying only on bright paint colors.
-              </p>
-            </div>
-            <div class="pt-3 border-t border-borderwarm text-xs text-muted">
-              Sources: Lokhande &amp; Ganorkar (2023) &amp; Sünderhauf et al. (2015)
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- SECTION 5: TESTING PLAN & HONEST LIMITS                               -->
-    <!-- ===================================================================== -->
-    <section id="limits" class="py-20 px-4 sm:px-6 bg-paper border-b border-borderwarm">
-      <div class="max-w-6xl mx-auto space-y-12">
+  <!-- Quick Visitor Guide -->
+  <div class="guide-drawer">
+    <div id="guide-box" class="guide-box" role="region" aria-label="How to use this website">
+      <div class="guide-steps">
         <div>
-          <p class="text-sm font-medium text-pine-700">Testing &amp; Safety</p>
-          <h2 class="text-3xl sm:text-4xl font-bold text-ink mt-1">
-            How I Would Test It &amp; When It Won't Work
-          </h2>
-          <p class="text-muted text-base max-w-2xl mt-2.5 leading-relaxed">
-            A helpful AI tool needs real-world testing and clear rules about where it stops working so hikers stay safe.
+          <strong>1. Click Tabs or Scroll</strong>
+          Use the top tabs to jump to any section, or scroll smoothly from top to bottom.
+        </div>
+        <div>
+          <strong>2. Build the 3D Phone</strong>
+          Scroll through the 5 steps—or click the step buttons—to see the offline camera model build piece by piece.
+        </div>
+        <div>
+          <strong>3. Hover on ? Bubbles</strong>
+          Whenever you see a small <b>?</b> circle next to a tech word, hover or tap it for a plain-English explanation.
+        </div>
+        <div>
+          <strong>4. Listen Anytime</strong>
+          Turn on <b>Forest Sound</b> in the top bar or click <b>Listen to Section</b> to have any section read aloud.
+        </div>
+      </div>
+      <button class="pill-btn" onclick="document.getElementById('guide-toggle').click()">Close</button>
+    </div>
+  </div>
+
+  <main class="container">
+
+    <!-- SECTION 1: OVERVIEW -->
+    <section id="overview" class="tab-panel active-panel">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">Offline Trail Navigation • Nagapujitha Karthikeyan</div>
+          <h1 class="hero-title">Helping phones spot hiking trail signs without internet.</h1>
+          <p class="hero-sub">
+            Standard map apps freeze the moment you lose cell bars in the woods or mountains. This project shows how a phone's own camera and chip can run
+            <span class="term-wrap" tabindex="0">Edge AI
+              <span class="q-bubble" aria-label="Explain Edge AI">?</span>
+              <span class="q-tip">Edge AI means your phone does all the thinking directly on its own chip instead of sending data over the internet to a faraway server.</span>
+            </span>
+            to spot faded paint marks on trees—even with zero Wi-Fi or service.
           </p>
-        </div>
-
-        <!-- 3 Testing Steps -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div class="journal-card rounded-2xl p-6 space-y-2.5">
-            <div class="text-xs font-bold text-pine-700">Test Step 1</div>
-            <h3 class="text-xl font-bold text-ink">Collect Messy Marker Photos</h3>
-            <p class="text-sm text-muted leading-relaxed">
-              Build a test folder of damaged trail markers—covered in moss, blocked by branches, or faded by the sun—plus added motion blur and shadows.
-            </p>
-          </div>
-
-          <div class="journal-card rounded-2xl p-6 space-y-2.5">
-            <div class="text-xs font-bold text-blaze-600">Test Step 2</div>
-            <h3 class="text-xl font-bold text-ink">Compare on a Real Phone</h3>
-            <p class="text-sm text-muted leading-relaxed">
-              Run the standard small model side-by-side with my updated model on a regular smartphone to check accuracy, live video speed, and battery use while walking.
-            </p>
-          </div>
-
-          <div class="journal-card rounded-2xl p-6 space-y-2.5">
-            <div class="text-xs font-bold text-pine-700">Test Step 3</div>
-            <h3 class="text-xl font-bold text-ink">Pair With Phone Sensors</h3>
-            <p class="text-sm text-muted leading-relaxed">
-              Connect the camera tool with the phone's built-in compass, barometer, and motion sensor so hikers still have direction tracking between trail markers.
-            </p>
+          <div class="hero-actions">
+            <button class="btn-primary" onclick="goToSection('assembly')">Explore 3D Build-Up</button>
+            <button class="btn-secondary" onclick="goToSection('simulator')">Try Weather Test</button>
+            <button class="listen-btn" data-read="overview">🔊 Listen to Section</button>
           </div>
         </div>
 
-        <!-- 3 Honest Limitations -->
-        <div class="journal-card rounded-2xl p-6 sm:p-8 bg-stonewarm/50 space-y-6">
-          <div class="border-b border-borderwarm pb-4">
-            <span class="text-xs font-semibold text-clay-600 uppercase tracking-wide">Important Safety Limits</span>
-            <h3 class="text-2xl sm:text-3xl font-bold text-ink mt-1">
-              Three Times This Tool Will Not Work
+        <div class="status-card" aria-label="Comparison between cloud maps and offline trail vision">
+          <div class="status-row">
+            <span class="badge-off">NO SERVICE • CLOUD MAPS</span>
+            <p style="font-size:0.9rem; color:var(--ink-muted);">
+              Without signal, standard map apps cannot calculate new turns, draining your battery while searching for towers that are not there.
+            </p>
+          </div>
+          <div class="status-row">
+            <span class="badge-on">OFFLINE READY • EYES ON THE TRAIL</span>
+            <p style="font-size:0.9rem; color:var(--ink-muted);">
+              The phone camera watches the trail live, spots weathered tree markers on its own chip, and points you toward the path while saving battery.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: 3D PROTOTYPE BUILD-UP -->
+    <section id="assembly" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">Interactive 3D Model</div>
+          <h2>How the Offline Trail Detector Builds Up</h2>
+        </div>
+        <button class="listen-btn" data-read="assembly">🔊 Listen to Section</button>
+      </div>
+
+      <div class="assembly-wrapper">
+        <div class="canvas-sticky">
+          <div id="three-container" role="img" aria-label="Interactive 3D phone prototype assembling step by step"></div>
+          <div class="stage-pills" role="group" aria-label="Select 3D build step">
+            <button class="stage-pill active" data-step="0">1. Phone Chip</button>
+            <button class="stage-pill" data-step="1">2. Camera Eye</button>
+            <button class="stage-pill" data-step="2">3. Shrunk Model</button>
+            <button class="stage-pill" data-step="3">4. Two-Part Brain</button>
+            <button class="stage-pill" data-step="4">5. Trail Lock</button>
+          </div>
+        </div>
+
+        <div class="steps-column">
+          <article class="step-card active" data-step="0">
+            <div class="step-num">Step 01</div>
+            <h3>Local Phone Chip (No Internet Needed)</h3>
+            <p>
+              Everything starts with the smartphone's built-in processor. Instead of sending trail photos to the cloud, all math happens right inside the phone in your hand.
+            </p>
+          </article>
+
+          <article class="step-card" data-step="1">
+            <div class="step-num">Step 02</div>
+            <h3>Live Trail Camera View</h3>
+            <p>
+              As you walk, the phone camera scans tree trunks, rocks, and posts ahead of you, looking for small painted trail blazes.
+            </p>
+          </article>
+
+          <article class="step-card" data-step="2">
+            <div class="step-num">Step 03</div>
+            <h3>Shrinking the Software with
+              <span class="term-wrap" tabindex="0">INT8 Quantization
+                <span class="q-bubble">?</span>
+                <span class="q-tip">A trick that rounds bulky decimal numbers into tiny whole numbers so the software runs fast without heating up or draining your battery.</span>
+              </span>
             </h3>
+            <p>
+              Big computer vision programs normally drain phone batteries fast. Trimming extra connections and shrinking the numbers makes the program small and fast enough for an all-day hike.
+            </p>
+          </article>
+
+          <article class="step-card" data-step="3">
+            <div class="step-num">Step 04</div>
+            <h3>A
+              <span class="term-wrap" tabindex="0">Two-Part MobileNet Brain
+                <span class="q-bubble">?</span>
+                <span class="q-tip">MobileNet is a lightweight vision model split into two jobs: one part names the object, and the other draws a box around its exact spot.</span>
+              </span>
+            </h3>
+            <p>
+              The detector works like two hiker instincts at once: one side recognizes <em>what</em> the object is (a faded blue trail mark), while the other side pinpoints <em>where</em> it sits beside the path.
+            </p>
+          </article>
+
+          <article class="step-card" data-step="4">
+            <div class="step-num">Step 05</div>
+            <h3>Weather-Trained Trail Lock</h3>
+            <p>
+              Because the model practices on blurry, mossy, and sun-washed photos during training, it locks onto real weathered trail signs instead of getting confused by shadows.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: WEATHER STRESS-TEST SIMULATOR -->
+    <section id="simulator" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">Hands-On Demo</div>
+          <h2>Test the Model in Real Trail Weather</h2>
+        </div>
+        <button class="listen-btn" data-read="simulator">🔊 Listen to Section</button>
+      </div>
+
+      <div class="sim-box">
+        <div class="sim-controls">
+          <div>
+            <div style="font-size:0.8rem; font-weight:700; margin-bottom:0.4rem; color:var(--ink-muted);">1. CHOOSE SOFTWARE VERSION</div>
+            <div class="btn-group" id="model-btns">
+              <button class="sim-btn" data-model="baseline">Standard Lab Model</button>
+              <button class="sim-btn active" data-model="proposed">My Weather-Trained Model</button>
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="space-y-1.5">
-              <div class="text-sm font-bold text-ink">1. Heavy Snow or Thick Fog</div>
-              <p class="text-sm text-muted leading-relaxed">
-                If a snowstorm buries a tree marker under six inches of snow or thick fog hides the trail, no phone camera can see through solid cover.
-              </p>
+          <div>
+            <div style="font-size:0.8rem; font-weight:700; margin-bottom:0.4rem; color:var(--ink-muted);">2. PICK TRAIL WEATHER</div>
+            <div class="btn-group" id="weather-btns">
+              <button class="sim-btn active" data-weather="clean">Clear Day</button>
+              <button class="sim-btn" data-weather="glare">Bright Sun Glare</button>
+              <button class="sim-btn" data-weather="moss">Moss &amp; Leaves</button>
+              <button class="sim-btn" data-weather="rain">Rain &amp; Blur</button>
+              <button class="sim-btn" data-weather="snow">Heavy Blizzard</button>
             </div>
+          </div>
+        </div>
 
-            <div class="space-y-1.5">
-              <div class="text-sm font-bold text-ink">2. Phone Overheating</div>
-              <p class="text-sm text-muted leading-relaxed">
-                Running the camera and AI nonstop on an all-day hike makes the phone warm, which can slow down the chip or drain the battery faster than expected.
-              </p>
+        <div class="sim-view">
+          <div class="trail-viewport">
+            <div class="tree-trunk">
+              <div id="blaze-mark" class="trail-blaze"></div>
+              <div id="detect-box" class="detect-box">
+                <span id="detect-label" class="detect-label">TRAIL MARK • 96%</span>
+              </div>
             </div>
+            <div id="weather-overlay" class="weather-overlay"></div>
+          </div>
 
-            <div class="space-y-1.5">
-              <div class="text-sm font-bold text-ink">3. Trails With No Markers</div>
-              <p class="text-sm text-muted leading-relaxed">
-                This tool only works on marked trails. In deep backcountry areas with no painted blazes, hikers still need a compass, map, and phone motion sensors.
+          <div class="sim-metrics">
+            <div class="metric-item">
+              <div class="metric-label">Trail Marker Confidence</div>
+              <div id="metric-conf" class="metric-val" style="color:var(--forest);">96% — Locked On</div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-label">Speed &amp; Battery Use</div>
+              <div id="metric-fps" class="metric-val">38 FPS • Low Battery</div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-label">What Is Happening</div>
+              <p id="metric-note" style="font-size:0.9rem; color:var(--ink-muted); margin-top:0.25rem;">
+                In clear light, both models easily spot the painted blue blaze on the tree trunk.
               </p>
             </div>
           </div>
@@ -699,926 +938,473 @@
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- SECTION 6: PROJECT INTRODUCTION (MATCHING ASSIGNMENT PROMPT) & SOURCES -->
-    <!-- ===================================================================== -->
-    <section id="introduction" class="py-20 px-4 sm:px-6 bg-stonewarm/60">
-      <div class="max-w-4xl mx-auto space-y-10">
-
-        <!-- Assignment Introduction Card -->
-        <div class="journal-card rounded-2xl p-6 sm:p-10 space-y-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-borderwarm pb-5">
-            <div>
-              <p class="text-xs font-semibold text-pine-700 uppercase tracking-wide">
-                Multimodal Project Introduction
-              </p>
-              <h2 class="text-2xl sm:text-3xl font-bold text-ink mt-1">
-                Project Introduction
-              </h2>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs text-muted bg-paper border border-borderwarm px-3 py-1 rounded-lg">
-                ~400 Words
-              </span>
-              <button
-                type="button"
-                id="btn-copy-intro"
-                class="px-3.5 py-1.5 rounded-lg bg-pine-700 hover:bg-pine-800 text-white text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-pine-700"
-              >
-                Copy Text
-              </button>
-            </div>
-          </div>
-
-          <div id="copy-feedback" role="status" aria-live="polite" class="hidden px-4 py-2 rounded-lg bg-pine-50 border border-pine-700/30 text-pine-800 text-xs font-medium">
-            Copied to your clipboard!
-          </div>
-
-          <!-- Simple, Direct Assignment Introduction -->
-          <div id="intro-text-content" class="space-y-4 text-ink text-base leading-relaxed">
-            <p>
-              For my multimodal project, I made an interactive website called <strong>Eyes on the Trail</strong> to show how an offline phone tool can help hikers spot trail markers when they have no internet service.
-            </p>
-
-            <ul class="space-y-3.5 list-disc pl-5 marker:text-pine-700">
-              <li>
-                <strong>Topic:</strong> I chose to build on my research paper about offline trail navigation for hikers. I picked this topic because I love traveling to places like Iceland and Bali, and it is always frustrating when my phone loses cell service on a trail and my map app freezes. As a computer science student who likes building AI projects, I wanted to show how a phone's own chip can find faded trail markers without Wi-Fi.
-              </li>
-              <li>
-                <strong>Modes &amp; Audience:</strong> I am using simple text, a step-by-step 3D model, an interactive weather demo, and clean cards on a website. My intended audience is everyday hikers, college students, and app developers. Using visuals and plain words helps regular hikers easily understand how the tool works, while the step-by-step model keeps tech students interested.
-              </li>
-              <li>
-                <strong>Plan:</strong> I planned this website so each part builds step by step as you scroll down the page. First, I made a 3D view that shows how the phone chip, camera, and small AI model fit together piece by piece. Next, I built a weather test where visitors can see how the model handles sun glare, moss, rain, and snow, followed by short sections explaining my research and the tool's limits.
-              </li>
-              <li>
-                <strong>Innovation:</strong> What makes my project creative is turning a technical computer science paper into an interactive website anyone can play with. Instead of only reading long paragraphs about shrinking AI models, visitors can turn the 3D prototype around and test different trail weather conditions to see how the marker box reacts.
-              </li>
-              <li>
-                <strong>Circulation &amp; Accessibility:</strong> Because this project is a single website that works on phones, tablets, and laptops, anyone can open and share it with a simple link. To make sure people with disabilities can use it easily, I added High Contrast and Stop Motion buttons at the top, full keyboard support, clear labels for screen readers, and simple words on every section.
-              </li>
-              <li>
-                <strong>Intended Impact:</strong> I hope this project shows people that AI does not always need huge internet servers to be helpful. By showing both how offline trail detection works and where its safety limits are, I want to encourage simple, trustworthy tools that help travelers stay safe on the trail.
-              </li>
-            </ul>
-          </div>
+    <!-- SECTION 4: RESEARCH & HONEST LIMITS -->
+    <section id="research" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">What the Research Shows</div>
+          <h2>Lab Success vs. Real Outdoors</h2>
         </div>
+        <button class="listen-btn" data-read="research">🔊 Listen to Section</button>
+      </div>
 
-        <!-- Works Cited Card -->
-        <div class="journal-card rounded-2xl p-6 sm:p-10 space-y-4">
-          <div class="border-b border-borderwarm pb-3">
-            <h3 class="text-xl sm:text-2xl font-bold text-ink">Works Cited</h3>
-          </div>
-
-          <ul class="space-y-3 text-sm text-muted leading-relaxed pl-6 -indent-6">
-            <li>
-              "Deploying Edge Machine Learning Models on Mobile Hardware." <em>Towards Data Science</em>, 2023.
-            </li>
-            <li>
-              Epstein, Susan L., et al. "Learning Spatial Models for Navigation." <em>Spatial Cognition X</em>, Springer, 2016.
-            </li>
-            <li>
-              Karthikeyan, Nagapujitha. Personal Experience. 2026.
-            </li>
-            <li>
-              Lokhande, Harshad, and Sanjay R. Ganorkar. "Object Detection in Video Surveillance Using MobileNetV2 on Resource-Constrained Low-Power Edge Devices." <em>Bulletin of Electrical Engineering and Informatics</em>, vol. 12, no. 3, 2023.
-            </li>
-            <li>
-              "Model Compression via Quantization for On-Device Computer Vision Applications." <em>IEEE Micro</em>, 2023.
-            </li>
-            <li>
-              "Offline Navigation and Landmark Detection Using Lightweight Convolutional Neural Networks." <em>MDPI Sensors</em>, 2024.
-            </li>
-            <li>
-              Sünderhauf, Niko, et al. "Place Recognition with ConvNet Landmarks: Viewpoint-Robust, Condition-Robust, Training-Free." <em>Robotics: Science and Systems XI</em>, 2015.
-            </li>
-          </ul>
+      <div class="cards-grid" style="margin-bottom:2.25rem;">
+        <div class="info-card">
+          <h3>What Engineers Solved</h3>
+          <p>
+            Studies in <em>IEEE Micro</em> and <em>MDPI Sensors</em> prove that shrinking vision models lets regular phones run fast offline without killing the battery.
+          </p>
         </div>
+        <div class="info-card">
+          <h3>The Outdoor Problem</h3>
+          <p>
+            Most models are tested on clean lab photos. Outside, trail paint fades, moss grows over signs, and bright sunlight washes out colors.
+          </p>
+        </div>
+        <div class="info-card">
+          <h3>My Proposed Fix</h3>
+          <p>
+            Training a two-part MobileNet model on blurry, mossy, and shadowy trail photos teaches the phone to recognize shapes—not just bright paint.
+          </p>
+        </div>
+      </div>
 
+      <h3 style="font-size:1.35rem; margin-bottom:1rem;">Three Honest Safety Limits</h3>
+      <div class="cards-grid">
+        <div class="info-card limit-card">
+          <h3>1. Snow and Thick Fog</h3>
+          <p>
+            If a blizzard buries a tree sign under snow or dense fog hides the trail, no camera software can see through a physical wall.
+          </p>
+        </div>
+        <div class="info-card limit-card">
+          <h3>2. Phone Heat on Long Hikes</h3>
+          <p>
+            Running a camera and AI model nonstop warms up consumer phones, which can slow the chip down during a full-day hike.
+          </p>
+        </div>
+        <div class="info-card limit-card">
+          <h3>3. Unmarked Backcountry</h3>
+          <p>
+            In wild areas with zero trail signs, a camera alone is not enough—phones also need
+            <span class="term-wrap" tabindex="0">Sensor Backup
+              <span class="q-bubble">?</span>
+              <span class="q-tip">Using the phone's built-in compass, step counter, and elevation sensor to track direction when no trail marks exist.</span>
+            </span>
+            to stay safe.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: PROJECT INTRODUCTION & WORKS CITED -->
+    <section id="about" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">ENGLWRIT 112 • Multimodal Project</div>
+          <h2>Project Introduction &amp; Sources</h2>
+        </div>
+        <button class="listen-btn" data-read="about">🔊 Listen to Section</button>
+      </div>
+
+      <div class="essay-box">
+        <ul class="intro-list">
+          <li>
+            <strong>Topic:</strong> For my final project, I turned my Unit 2 essay, "Eyes on the Trail," into an interactive website. I chose this topic because I love traveling and hiking, and I have lost count of how many times my phone has shown "No Service" right when I needed directions on a trail in places like Iceland or Bali. Standard map apps freeze when the internet drops because they depend on distant servers. I wanted to show everyday hikers and students how a phone's own camera and chip can work offline to recognize faded trail signs without Wi-Fi.
+          </li>
+          <li>
+            <strong>Modes &amp; Audience:</strong> My website uses four modes: visual, spatial, written, and audio. The visual mode includes a 3D phone model that builds up piece by piece as you scroll, a weather test demo, and warm outdoor colors. The spatial mode organizes the page into clickable tabs and clean cards so visitors never feel overwhelmed. The written mode uses plain everyday words and hoverable <b>?</b> question-mark bubbles that explain tech terms only when you want them. The audio mode adds optional soft forest bird sounds and a "Listen" button on every section. My audience is hikers, travelers without cell service, and students or app makers curious about offline phone tools.
+          </li>
+          <li>
+            <strong>Plan:</strong> I built the site using HTML, CSS, JavaScript, and Three.js for the 3D graphics, and hosted it for free on GitHub Pages. First, I turned my paper into five clear build-up steps and created an interactive weather simulator. After getting peer feedback from my classmates, I improved the site by adding top navigation tabs, a "How to Use" guide, hoverable <b>?</b> help bubbles to reduce text clutter, gentle forest audio, and a listen-aloud button for every section.
+          </li>
+          <li>
+            <strong>Innovation:</strong> Most computer vision research sits in dense academic papers filled with heavy math. My project turns that research into a hands-on experience where visitors build the offline phone brain layer by layer and test it in rain, glare, moss, and snow—while also learning where camera-based tools hit real safety limits.
+          </li>
+          <li>
+            <strong>Circulation &amp; Accessibility:</strong> Because the site lives on GitHub Pages, anyone can open it from a single link on a phone or laptop without downloading an app. To make the site accessible for people with different needs, every section has a "Listen to Section" audio reader, a "High Contrast" toggle for sharper text, a "Reduce Motion" toggle for visitors sensitive to movement, and keyboard-friendly help bubbles.
+          </li>
+          <li>
+            <strong>Intended Impact:</strong> I hope this project helps hikers and travelers see both the usefulness and the real safety boundaries of offline phone navigation, encouraging smart, safe habits when exploring off the grid.
+          </li>
+        </ul>
+
+        <div class="citations">
+          <h3 style="font-size:1.1rem; color:var(--ink); margin-bottom:0.75rem;">Works Cited</h3>
+          <p>"Deploying Edge Machine Learning Models on Mobile Hardware." <em>Towards Data Science</em>, 2023.</p>
+          <p>Epstein, Susan L., et al. "Learning Spatial Models for Navigation." <em>Spatial Cognition X</em>, Springer, 2016.</p>
+          <p>Karthikeyan, Nagapujitha. Personal Experience.</p>
+          <p>Lokhande, Harshad, and Sanjay R. Ganorkar. "Object Detection in Video Surveillance Using MobileNetV2 on Resource-Constrained Low-Power Edge Devices." <em>Bulletin of Electrical Engineering and Informatics</em>, vol. 12, no. 3, 2023.</p>
+          <p>"Model Compression via Quantization for On-Device Computer Vision Applications." <em>IEEE Micro</em>, 2023.</p>
+          <p>"Offline Navigation and Landmark Detection Using Lightweight Convolutional Neural Networks." <em>MDPI Sensors</em>, 2024.</p>
+          <p>Sünderhauf, Niko, et al. "Place Recognition with ConvNet Landmarks: Viewpoint-Robust, Condition-Robust, Training-Free." <em>Robotics: Science and Systems XI</em>, 2015.</p>
+        </div>
       </div>
     </section>
 
   </main>
 
-  <!-- Simple Footer -->
-  <footer class="bg-paper border-t border-borderwarm py-8 px-4 sm:px-6 text-xs text-muted">
-    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-      <div>
-        Eyes on the Trail • Nagapujitha Karthikeyan
-      </div>
-      <div>
-        ENGLWRIT 112 • University of Massachusetts Amherst
-      </div>
-    </div>
+  <footer>
+    Eyes on the Trail • Built by Nagapujitha Karthikeyan • ENGLWRIT 112 Multimodal Project
   </footer>
 
-  <!-- ======================================================================= -->
-  <!-- JAVASCRIPT: TOPOGRAPHIC LINES, 3D STEP BUILD-UP, & WEATHER DEMO         -->
-  <!-- ======================================================================= -->
   <script>
-    (function () {
-      'use strict';
+    /* 1. Navigation Tabs & View Mode Toggle */
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    const viewModeBtn = document.getElementById('view-mode-btn');
+    let singleTabMode = false;
 
-      /* --------------------------------------------------------------------- */
-      /* 0. SIMPLE ACCESSIBILITY BUTTONS & MOBILE MENU                         */
-      /* --------------------------------------------------------------------- */
-      const body = document.body;
-      const btnContrast = document.getElementById('btn-contrast');
-      const btnMotion = document.getElementById('btn-motion');
-      const btnMobileMenu = document.getElementById('btn-mobile-menu');
-      const mobileDrawer = document.getElementById('mobile-nav-drawer');
-      let reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function setActiveTab(id) {
+      tabBtns.forEach(b => b.classList.toggle('active', b.dataset.target === id));
+      panels.forEach(p => p.classList.toggle('active-panel', p.id === id));
+    }
 
-      if (reducedMotion) {
-        body.classList.add('reduced-motion');
-        btnMotion.setAttribute('aria-pressed', 'true');
-        btnMotion.classList.add('bg-pine-700', 'text-white');
+    function goToSection(id) {
+      setActiveTab(id);
+      const target = document.getElementById(id);
+      if (target) target.scrollIntoView({ behavior: document.body.classList.contains('reduce-motion') ? 'auto' : 'smooth' });
+      if (id === 'assembly') resizeThree();
+    }
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => goToSection(btn.dataset.target));
+    });
+
+    viewModeBtn.addEventListener('click', () => {
+      singleTabMode = !singleTabMode;
+      document.body.classList.toggle('tab-mode', singleTabMode);
+      viewModeBtn.textContent = singleTabMode ? 'View: Single Tab' : 'View: All Sections';
+      viewModeBtn.classList.toggle('active', singleTabMode);
+      resizeThree();
+    });
+
+    /* 2. How-to-Use Guide & Accessibility Toggles */
+    const guideToggle = document.getElementById('guide-toggle');
+    const guideBox = document.getElementById('guide-box');
+    guideToggle.addEventListener('click', () => {
+      const isOpen = guideBox.classList.toggle('open');
+      guideToggle.setAttribute('aria-expanded', isOpen);
+      guideToggle.classList.toggle('active', isOpen);
+    });
+
+    document.getElementById('contrast-btn').addEventListener('click', function () {
+      document.body.classList.toggle('high-contrast');
+      this.classList.toggle('active');
+    });
+
+    document.getElementById('motion-btn').addEventListener('click', function () {
+      document.body.classList.toggle('reduce-motion');
+      this.classList.toggle('active');
+    });
+
+    /* Mobile tap support for ? question-mark bubbles */
+    document.querySelectorAll('.term-wrap').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wasOpen = el.classList.contains('open');
+        document.querySelectorAll('.term-wrap.open').forEach(o => o.classList.remove('open'));
+        if (!wasOpen) el.classList.add('open');
+      });
+    });
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.term-wrap.open').forEach(o => o.classList.remove('open'));
+    });
+
+    /* 3. Audio Features: Forest Bird Ambience & Section Read-Aloud */
+    let audioCtx = null;
+    let birdTimer = null;
+    let forestOn = false;
+    const forestBtn = document.getElementById('forest-audio-btn');
+
+    function playBirdChirp() {
+      if (!audioCtx || !forestOn) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const baseFreq = 1900 + Math.random() * 1100;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, now + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.9, now + 0.18);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.025, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    }
+
+    forestBtn.addEventListener('click', () => {
+      forestOn = !forestOn;
+      if (forestOn) {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        playBirdChirp();
+        birdTimer = setInterval(() => {
+          if (Math.random() > 0.3) playBirdChirp();
+        }, 2600);
+        forestBtn.textContent = 'Forest Sound: On';
+        forestBtn.classList.add('active');
+      } else {
+        clearInterval(birdTimer);
+        forestBtn.textContent = 'Forest Sound: Off';
+        forestBtn.classList.remove('active');
       }
+    });
 
-      btnContrast.addEventListener('click', () => {
-        const active = body.classList.toggle('high-contrast');
-        btnContrast.setAttribute('aria-pressed', String(active));
-        btnContrast.classList.toggle('bg-pine-700', active);
-        btnContrast.classList.toggle('text-white', active);
-      });
-
-      btnMotion.addEventListener('click', () => {
-        reducedMotion = !reducedMotion;
-        body.classList.toggle('reduced-motion', reducedMotion);
-        btnMotion.setAttribute('aria-pressed', String(reducedMotion));
-        btnMotion.classList.toggle('bg-pine-700', reducedMotion);
-        btnMotion.classList.toggle('text-white', reducedMotion);
-      });
-
-      btnMobileMenu.addEventListener('click', () => {
-        const isHidden = mobileDrawer.classList.toggle('hidden');
-        btnMobileMenu.setAttribute('aria-expanded', String(!isHidden));
-      });
-
-      document.querySelectorAll('.mobile-nav-link').forEach((link) => {
-        link.addEventListener('click', () => {
-          mobileDrawer.classList.add('hidden');
-          btnMobileMenu.setAttribute('aria-expanded', 'false');
+    /* Text-to-Speech Section Reader */
+    let activeReadBtn = null;
+    document.querySelectorAll('.listen-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!('speechSynthesis' in window)) {
+          alert('Sorry, your browser does not support built-in audio reading.');
+          return;
+        }
+        const wasSame = activeReadBtn === btn;
+        window.speechSynthesis.cancel();
+        document.querySelectorAll('.listen-btn').forEach(b => {
+          b.classList.remove('speaking');
+          b.textContent = '🔊 Listen to Section';
         });
+        activeReadBtn = null;
+
+        if (!wasSame) {
+          const sec = document.getElementById(btn.dataset.read);
+          const clone = sec.cloneNode(true);
+          clone.querySelectorAll('.q-tip, button').forEach(n => n.remove());
+          const utter = new SpeechSynthesisUtterance(clone.innerText);
+          utter.rate = 0.98;
+          utter.onend = () => {
+            btn.classList.remove('speaking');
+            btn.textContent = '🔊 Listen to Section';
+            activeReadBtn = null;
+          };
+          activeReadBtn = btn;
+          btn.classList.add('speaking');
+          btn.textContent = '⏹ Stop Listening';
+          window.speechSynthesis.speak(utter);
+        }
       });
+    });
 
-      /* Copy Introduction Text Button */
-      const btnCopyIntro = document.getElementById('btn-copy-intro');
-      const copyFeedback = document.getElementById('copy-feedback');
-      btnCopyIntro.addEventListener('click', () => {
-        const textToCopy = document.getElementById('intro-text-content').innerText;
-        const tempArea = document.createElement('textarea');
-        tempArea.value = textToCopy;
-        tempArea.style.position = 'fixed';
-        tempArea.style.opacity = '0';
-        document.body.appendChild(tempArea);
-        tempArea.select();
-        try {
-          document.execCommand('copy');
-          copyFeedback.classList.remove('hidden');
-          setTimeout(() => copyFeedback.classList.add('hidden'), 3000);
-        } catch (err) {
-          console.warn('Copy failed:', err);
-        }
-        document.body.removeChild(tempArea);
+    /* 4. Three.js 5-Layer 3D Prototype Assembly */
+    const container = document.getElementById('three-container');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+    camera.position.set(0, 1.3, 6.2);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(4, 6, 5);
+    scene.add(dirLight);
+
+    const prototypeGroup = new THREE.Group();
+    scene.add(prototypeGroup);
+
+    // Layer 1: Phone Chassis & Local Chip
+    const phoneGroup = new THREE.Group();
+    const bodyMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 3.1, 0.16),
+      new THREE.MeshStandardMaterial({ color: 0x1C1B18, roughness: 0.35 })
+    );
+    const chipMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.65, 0.65, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0x1E4D3B, metalness: 0.4, roughness: 0.3 })
+    );
+    phoneGroup.add(bodyMesh, chipMesh);
+    prototypeGroup.add(phoneGroup);
+
+    // Layer 2: Camera Lens & Vision Cone
+    const lensGroup = new THREE.Group();
+    const lensRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.32, 0.18, 28),
+      new THREE.MeshStandardMaterial({ color: 0x2B5B84, metalness: 0.5, roughness: 0.25 })
+    );
+    lensRing.rotation.x = Math.PI / 2;
+    lensRing.position.set(0, 0.85, 0.25);
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.95, 1.5, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x2B5B84, wireframe: true, transparent: true, opacity: 0.35 })
+    );
+    cone.rotation.x = -Math.PI / 2;
+    cone.position.set(0, 0.85, 1.05);
+    lensGroup.add(lensRing, cone);
+    prototypeGroup.add(lensGroup);
+
+    // Layer 3: INT8 Quantized Grid
+    const quantGroup = new THREE.Group();
+    const gridHelper = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, 2.3, 0.08),
+      new THREE.MeshBasicMaterial({ color: 0x1E4D3B, wireframe: true })
+    );
+    gridHelper.position.z = 0.55;
+    quantGroup.add(gridHelper);
+    prototypeGroup.add(quantGroup);
+
+    // Layer 4: Two-Part MobileNet Brain (Classification + Box)
+    const dualGroup = new THREE.Group();
+    const headLeft = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.34),
+      new THREE.MeshStandardMaterial({ color: 0x1E4D3B, roughness: 0.3 })
+    );
+    headLeft.position.set(-0.42, -0.2, 0.95);
+    const headRight = new THREE.Mesh(
+      new THREE.BoxGeometry(0.52, 0.52, 0.52),
+      new THREE.MeshStandardMaterial({ color: 0x2B5B84, roughness: 0.3 })
+    );
+    headRight.position.set(0.42, -0.2, 0.95);
+    dualGroup.add(headLeft, headRight);
+    prototypeGroup.add(dualGroup);
+
+    // Layer 5: Trail Blaze Lock Frame
+    const lockGroup = new THREE.Group();
+    const blazePlane = new THREE.Mesh(
+      new THREE.BoxGeometry(0.36, 0.72, 0.06),
+      new THREE.MeshStandardMaterial({ color: 0x2B6CB0 })
+    );
+    blazePlane.position.set(0, -0.2, 1.45);
+    const lockFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.92, 0.08),
+      new THREE.MeshBasicMaterial({ color: 0x16A34A, wireframe: true })
+    );
+    lockFrame.position.set(0, -0.2, 1.45);
+    lockGroup.add(blazePlane, lockFrame);
+    prototypeGroup.add(lockGroup);
+
+    const layers = [phoneGroup, lensGroup, quantGroup, dualGroup, lockGroup];
+    let currentStep = 0;
+
+    function setBuildStep(step) {
+      currentStep = step;
+      document.querySelectorAll('.stage-pill').forEach(p => p.classList.toggle('active', Number(p.dataset.step) === step));
+      document.querySelectorAll('.step-card').forEach(c => c.classList.toggle('active', Number(c.dataset.step) === step));
+      layers.forEach((layer, idx) => {
+        layer.visible = idx <= step;
       });
+    }
 
-      /* --------------------------------------------------------------------- */
-      /* 1. SUBTLE TOPOGRAPHIC MAP LINES IN HERO BACKGROUND                    */
-      /* --------------------------------------------------------------------- */
-      function initHeroTopo() {
-        const canvas = document.getElementById('hero-topo-canvas');
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        let width = 0;
-        let height = 0;
-        let phase = 0;
+    document.querySelectorAll('.stage-pill, .step-card').forEach(el => {
+      el.addEventListener('click', () => setBuildStep(Number(el.dataset.step)));
+    });
 
-        function resize() {
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          width = canvas.clientWidth;
-          height = canvas.clientHeight;
-          canvas.width = width * dpr;
-          canvas.height = height * dpr;
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    window.addEventListener('scroll', () => {
+      if (singleTabMode) return;
+      const cards = document.querySelectorAll('.step-card');
+      cards.forEach(card => {
+        const rect = card.getBoundingClientRect();
+        if (rect.top >= 80 && rect.top <= window.innerHeight * 0.52) {
+          setBuildStep(Number(card.dataset.step));
         }
+      });
+    }, { passive: true });
 
-        function draw() {
-          ctx.clearRect(0, 0, width, height);
-          const lines = 14;
-          for (let i = 0; i < lines; i++) {
-            const ratio = i / lines;
-            ctx.beginPath();
-            ctx.lineWidth = i % 4 === 0 ? 1.2 : 0.8;
-            ctx.strokeStyle = i % 3 === 0
-              ? `rgba(30, 77, 59, ${0.06 + ratio * 0.08})`
-              : `rgba(120, 113, 108, ${0.06 + ratio * 0.08})`;
+    function resizeThree() {
+      if (!container.clientWidth || !container.clientHeight) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+    window.addEventListener('resize', resizeThree);
 
-            const baseY = height * (0.18 + ratio * 0.72);
-            for (let x = 0; x <= width + 24; x += 24) {
-              const wave1 = Math.sin(x * 0.004 + phase + i * 0.35) * 26;
-              const wave2 = Math.cos(x * 0.008 - phase * 0.5 + i * 0.5) * 14;
-              const y = baseY + wave1 + wave2;
-              if (x === 0) ctx.moveTo(x, y);
-              else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-          }
-
-          if (!reducedMotion) {
-            phase += 0.004;
-          }
-          requestAnimationFrame(draw);
-        }
-
-        resize();
-        window.addEventListener('resize', resize);
-        draw();
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!document.body.classList.contains('reduce-motion')) {
+        prototypeGroup.rotation.y = Math.sin(Date.now() * 0.0009) * 0.48;
+      } else {
+        prototypeGroup.rotation.y = 0.35;
       }
+      renderer.render(scene, camera);
+    }
+    setBuildStep(0);
+    animate();
 
-      /* --------------------------------------------------------------------- */
-      /* 2. STEP-BY-STEP 3D PROTOTYPE BUILD-UP (THREE.JS IN DAYLIGHT PALETTE)  */
-      /* --------------------------------------------------------------------- */
-      function init3DPrototype() {
-        const canvas = document.getElementById('prototype-3d-canvas');
-        const track = document.getElementById('scrolly-track');
-        if (!canvas || !track || typeof THREE === 'undefined') return;
+    /* 5. Interactive Weather Stress-Test Logic */
+    let simModel = 'proposed';
+    let simWeather = 'clean';
 
-        const stageLabels = [
-          'Step 1 of 5: Phone & Local Chip',
-          'Step 2 of 5: Camera Lens & Trail View',
-          'Step 3 of 5: Shrinking the AI Model',
-          'Step 4 of 5: Two-Part MobileNet Brain',
-          'Step 5 of 5: Spotting the Trail Marker'
-        ];
-
-        const stepCards = document.querySelectorAll('[data-step-card]');
-        const stepPills = document.querySelectorAll('[data-step-jump]');
-        const hudStageLabel = document.getElementById('hud-3d-stage-label');
-        const hudPercent = document.getElementById('hud-3d-percent');
-        const hudProgressBar = document.getElementById('hud-3d-progress-bar');
-
-        let currentStep = 0;
-        let targetProgress = 0;
-        let smoothProgress = 0;
-
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0xF5F3EE);
-
-        const camera = new THREE.PerspectiveCamera(42, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
-        camera.position.set(0, 0.35, 7.6);
-
-        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-
-        // Clean Daylight Studio Lighting
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
-        scene.add(ambientLight);
-
-        const keyLight = new THREE.DirectionalLight(0xffffff, 0.9);
-        keyLight.position.set(5, 7, 6);
-        scene.add(keyLight);
-
-        const fillLight = new THREE.DirectionalLight(0xeef5f1, 0.45);
-        fillLight.position.set(-5, -3, 4);
-        scene.add(fillLight);
-
-        const assemblyGroup = new THREE.Group();
-        scene.add(assemblyGroup);
-
-        // --- PART 1: Smartphone & Local Chip ---
-        const chassisGroup = new THREE.Group();
-        const phoneGeo = new THREE.BoxGeometry(2.1, 3.8, 0.18);
-        const phoneMat = new THREE.MeshStandardMaterial({
-          color: 0x2C2B28,
-          metalness: 0.35,
-          roughness: 0.45,
-        });
-        const phoneBody = new THREE.Mesh(phoneGeo, phoneMat);
-        chassisGroup.add(phoneBody);
-
-        // Light screen face
-        const screenGeo = new THREE.PlaneGeometry(1.9, 3.55);
-        const screenMat = new THREE.MeshStandardMaterial({
-          color: 0xFFFFFF,
-          roughness: 0.3,
-        });
-        const screenMesh = new THREE.Mesh(screenGeo, screenMat);
-        screenMesh.position.set(0, 0, 0.095);
-        chassisGroup.add(screenMesh);
-
-        // Local Phone Chip (Forest Green)
-        const npuGeo = new THREE.BoxGeometry(0.82, 0.82, 0.08);
-        const npuMat = new THREE.MeshStandardMaterial({
-          color: 0x1E4D3B,
-          roughness: 0.35,
-        });
-        const npuChip = new THREE.Mesh(npuGeo, npuMat);
-        npuChip.position.set(0, 0.15, 0.14);
-        chassisGroup.add(npuChip);
-
-        // Chip border frame (Trail Blaze Blue)
-        const traceRingGeo = new THREE.RingGeometry(0.56, 0.62, 4);
-        const traceRingMat = new THREE.MeshBasicMaterial({
-          color: 0x2B5B84,
-          side: THREE.DoubleSide,
-        });
-        const traceRing = new THREE.Mesh(traceRingGeo, traceRingMat);
-        traceRing.rotation.z = Math.PI / 4;
-        traceRing.position.set(0, 0.15, 0.19);
-        chassisGroup.add(traceRing);
-
-        assemblyGroup.add(chassisGroup);
-
-        // --- PART 2: Camera Lens & View Cone ---
-        const opticalGroup = new THREE.Group();
-        const lensRingGeo = new THREE.TorusGeometry(0.3, 0.06, 16, 32);
-        const lensRingMat = new THREE.MeshStandardMaterial({
-          color: 0x2B5B84,
-          roughness: 0.35,
-        });
-        const lensRing = new THREE.Mesh(lensRingGeo, lensRingMat);
-        lensRing.position.set(0, 1.25, 0.22);
-        opticalGroup.add(lensRing);
-
-        const glassGeo = new THREE.CircleGeometry(0.26, 32);
-        const glassMat = new THREE.MeshStandardMaterial({
-          color: 0x6794B8,
-          transparent: true,
-          opacity: 0.75,
-        });
-        const glassLens = new THREE.Mesh(glassGeo, glassMat);
-        glassLens.position.set(0, 1.25, 0.23);
-        opticalGroup.add(glassLens);
-
-        const frustumGeo = new THREE.ConeGeometry(1.1, 1.9, 4, 1, true);
-        const frustumEdges = new THREE.EdgesGeometry(frustumGeo);
-        const frustumLines = new THREE.LineSegments(
-          frustumEdges,
-          new THREE.LineBasicMaterial({ color: 0x2B5B84, transparent: true, opacity: 0.55 })
-        );
-        frustumLines.rotation.x = Math.PI / 2;
-        frustumLines.rotation.y = Math.PI / 4;
-        frustumLines.position.set(0, 1.25, 1.2);
-        opticalGroup.add(frustumLines);
-
-        assemblyGroup.add(opticalGroup);
-
-        // --- PART 3: Shrunk & Pruned Small Model Grid ---
-        const latticeGroup = new THREE.Group();
-        const nodes = [];
-        const nodeGeo = new THREE.SphereGeometry(0.075, 14, 14);
-
-        const cols = [-0.62, 0, 0.62];
-        const rows = [-0.8, -0.25, 0.3];
-        rows.forEach((y, rIdx) => {
-          cols.forEach((x, cIdx) => {
-            const isPine = (rIdx + cIdx) % 2 === 0;
-            const mat = new THREE.MeshStandardMaterial({
-              color: isPine ? 0x1E4D3B : 0x2B5B84,
-              roughness: 0.4,
-            });
-            const sphere = new THREE.Mesh(nodeGeo, mat);
-            sphere.position.set(x, y, 0.65);
-            latticeGroup.add(sphere);
-            nodes.push(sphere);
-          });
-        });
-
-        const linePoints = [];
-        for (let i = 0; i < nodes.length - 3; i++) {
-          linePoints.push(nodes[i].position.clone(), nodes[i + 3].position.clone());
-          if (i % 3 !== 2) {
-            linePoints.push(nodes[i].position.clone(), nodes[i + 4].position.clone());
-          }
-        }
-        const latticeLineGeo = new THREE.BufferGeometry().setFromPoints(linePoints);
-        const latticeLines = new THREE.LineSegments(
-          latticeLineGeo,
-          new THREE.LineBasicMaterial({ color: 0x57534E, transparent: true, opacity: 0.5 })
-        );
-        latticeGroup.add(latticeLines);
-
-        assemblyGroup.add(latticeGroup);
-
-        // --- PART 4: Two-Part MobileNet Branches ---
-        const dualHeadGroup = new THREE.Group();
-
-        // Part 1: What Is It? (Forest Green shape)
-        const head1Geo = new THREE.OctahedronGeometry(0.3, 0);
-        const head1Mat = new THREE.MeshStandardMaterial({
-          color: 0x1E4D3B,
-          roughness: 0.35,
-        });
-        const head1Mesh = new THREE.Mesh(head1Geo, head1Mat);
-        head1Mesh.position.set(-0.92, -1.35, 1.15);
-        dualHeadGroup.add(head1Mesh);
-
-        // Part 2: Where Is It? (Trail Blaze Blue box frame)
-        const head2Geo = new THREE.BoxGeometry(0.52, 0.52, 0.52);
-        const head2Edges = new THREE.EdgesGeometry(head2Geo);
-        const head2Mesh = new THREE.LineSegments(
-          head2Edges,
-          new THREE.LineBasicMaterial({ color: 0x2B5B84 })
-        );
-        head2Mesh.position.set(0.92, -1.35, 1.15);
-        dualHeadGroup.add(head2Mesh);
-
-        const branchPts = [
-          new THREE.Vector3(-0.3, -0.8, 0.65),
-          new THREE.Vector3(-0.92, -1.35, 1.15),
-          new THREE.Vector3(0.3, -0.8, 0.65),
-          new THREE.Vector3(0.92, -1.35, 1.15),
-        ];
-        const branchGeo = new THREE.BufferGeometry().setFromPoints(branchPts);
-        const branchLines = new THREE.LineSegments(
-          branchGeo,
-          new THREE.LineBasicMaterial({ color: 0x57534E, transparent: true, opacity: 0.7 })
-        );
-        dualHeadGroup.add(branchLines);
-
-        assemblyGroup.add(dualHeadGroup);
-
-        // --- PART 5: Tree Trunk, Painted Blue Marker, & Detection Box ---
-        const targetGroup = new THREE.Group();
-        const trunkGeo = new THREE.CylinderGeometry(0.35, 0.42, 2.2, 16);
-        const trunkMat = new THREE.MeshStandardMaterial({
-          color: 0x6E6259,
-          roughness: 0.85,
-        });
-        const trunkMesh = new THREE.Mesh(trunkGeo, trunkMat);
-        trunkMesh.position.set(0, 0.3, 2.35);
-        targetGroup.add(trunkMesh);
-
-        // Painted Blue Trail Marker
-        const blazeGeo = new THREE.BoxGeometry(0.24, 0.48, 0.06);
-        const blazeMat = new THREE.MeshStandardMaterial({
-          color: 0x2B5B84,
-          roughness: 0.4,
-        });
-        const blazeMesh = new THREE.Mesh(blazeGeo, blazeMat);
-        blazeMesh.position.set(0, 0.45, 2.0);
-        targetGroup.add(blazeMesh);
-
-        // Green Detection Box around Marker
-        const lockBoxGeo = new THREE.BoxGeometry(0.42, 0.68, 0.16);
-        const lockBoxEdges = new THREE.EdgesGeometry(lockBoxGeo);
-        const lockBox = new THREE.LineSegments(
-          lockBoxEdges,
-          new THREE.LineBasicMaterial({ color: 0x1E4D3B })
-        );
-        lockBox.position.set(0, 0.45, 2.0);
-        targetGroup.add(lockBox);
-
-        assemblyGroup.add(targetGroup);
-
-        // Drag Rotation Interaction
-        let isDragging = false;
-        let prevPointer = { x: 0, y: 0 };
-        let userRotY = -0.32;
-        let userRotX = 0.12;
-
-        canvas.addEventListener('pointerdown', (e) => {
-          isDragging = true;
-          prevPointer = { x: e.clientX, y: e.clientY };
-        });
-        window.addEventListener('pointerup', () => {
-          isDragging = false;
-        });
-        window.addEventListener('pointermove', (e) => {
-          if (!isDragging) return;
-          const dx = e.clientX - prevPointer.x;
-          const dy = e.clientY - prevPointer.y;
-          userRotY += dx * 0.008;
-          userRotX = Math.max(-0.6, Math.min(0.6, userRotX + dy * 0.008));
-          prevPointer = { x: e.clientX, y: e.clientY };
-        });
-
-        function setActiveStepUI(stepIndex) {
-          currentStep = stepIndex;
-          stepCards.forEach((card, idx) => {
-            card.classList.toggle('hidden', idx !== stepIndex);
-          });
-
-          stepPills.forEach((pill, idx) => {
-            if (idx === stepIndex) {
-              pill.className = 'step-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-pine-700 text-white transition';
-            } else {
-              pill.className = 'step-pill px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-borderwarm text-ink hover:bg-stonewarm transition';
-            }
-          });
-
-          if (hudStageLabel) hudStageLabel.textContent = stageLabels[stepIndex];
-        }
-
-        function jumpToStep(stepIndex) {
-          const clamped = Math.max(0, Math.min(4, stepIndex));
-          setActiveStepUI(clamped);
-          targetProgress = clamped / 4;
-        }
-
-        stepPills.forEach((pill) => {
-          pill.addEventListener('click', () => {
-            jumpToStep(Number(pill.dataset.stepJump));
-          });
-        });
-
-        document.getElementById('btn-prev-step').addEventListener('click', () => {
-          jumpToStep(currentStep - 1);
-        });
-        document.getElementById('btn-next-step').addEventListener('click', () => {
-          jumpToStep(currentStep + 1);
-        });
-
-        window.addEventListener('scroll', () => {
-          const rect = track.getBoundingClientRect();
-          const scrollableDistance = rect.height - window.innerHeight;
-          if (scrollableDistance <= 100) return;
-
-          const scrolled = -rect.top;
-          const pct = Math.max(0, Math.min(1, scrolled / scrollableDistance));
-          targetProgress = pct;
-
-          const computedStep = Math.min(4, Math.floor(pct * 4.99));
-          if (computedStep !== currentStep) {
-            setActiveStepUI(computedStep);
-          }
-        }, { passive: true });
-
-        function handleResize() {
-          if (!canvas.clientWidth || !canvas.clientHeight) return;
-          camera.aspect = canvas.clientWidth / canvas.clientHeight;
-          camera.updateProjectionMatrix();
-          renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-        }
-        window.addEventListener('resize', handleResize);
-
-        let clock = new THREE.Clock();
-        function animate3D() {
-          const elapsed = clock.getElapsedTime();
-          smoothProgress += (targetProgress - smoothProgress) * (reducedMotion ? 1 : 0.08);
-
-          const displayPct = Math.round(20 + smoothProgress * 80);
-          if (hudPercent) hudPercent.textContent = `${displayPct}%`;
-          if (hudProgressBar) hudProgressBar.style.width = `${displayPct}%`;
-
-          chassisGroup.position.z = -0.6 + smoothProgress * 0.3;
-
-          const s2 = Math.max(0, Math.min(1, (smoothProgress - 0.12) / 0.2));
-          opticalGroup.visible = s2 > 0.01;
-          opticalGroup.position.z = (1 - s2) * 2.2;
-          opticalGroup.scale.setScalar(0.5 + s2 * 0.5);
-
-          const s3 = Math.max(0, Math.min(1, (smoothProgress - 0.34) / 0.2));
-          latticeGroup.visible = s3 > 0.01;
-          latticeGroup.position.z = (1 - s3) * 2.5;
-          latticeGroup.scale.setScalar(0.4 + s3 * 0.6);
-
-          const s4 = Math.max(0, Math.min(1, (smoothProgress - 0.56) / 0.2));
-          dualHeadGroup.visible = s4 > 0.01;
-          dualHeadGroup.position.z = (1 - s4) * 2.4;
-          if (!reducedMotion) {
-            head1Mesh.rotation.y = elapsed * 1.1;
-            head2Mesh.rotation.x = elapsed * 0.8;
-          }
-
-          const s5 = Math.max(0, Math.min(1, (smoothProgress - 0.78) / 0.2));
-          targetGroup.visible = s5 > 0.01;
-          targetGroup.position.z = (1 - s5) * 2.0;
-
-          const autoSweep = reducedMotion ? 0 : Math.sin(elapsed * 0.5) * 0.1;
-          assemblyGroup.rotation.y = userRotY + smoothProgress * 0.75 + autoSweep;
-          assemblyGroup.rotation.x = userRotX;
-
-          renderer.render(scene, camera);
-          requestAnimationFrame(animate3D);
-        }
-
-        handleResize();
-        animate3D();
+    const simData = {
+      clean: {
+        overlay: 'transparent',
+        blazeOpacity: 1,
+        baseline: { conf: '94% — Locked On', color: '#22C55E', text: 'TRAIL MARK • 94%', fps: '40 FPS • Low Battery', note: 'In clean light, a standard model works well because the blue paint looks bright and clear.' },
+        proposed: { conf: '96% — Locked On', color: '#22C55E', text: 'TRAIL MARK • 96%', fps: '38 FPS • Low Battery', note: 'In clear light, the weather-trained model locks onto the trail blaze right away.' }
+      },
+      glare: {
+        overlay: 'radial-gradient(circle at 70% 25%, rgba(255,250,210,0.78), rgba(255,255,255,0.15))',
+        blazeOpacity: 0.42,
+        baseline: { conf: '31% — Lost Marker', color: '#EF4444', text: 'UNCERTAIN • 31%', fps: '40 FPS • Low Battery', note: 'Bright afternoon sun washes out the blue color, causing the lab-trained model to lose track.' },
+        proposed: { conf: '88% — Locked On', color: '#22C55E', text: 'TRAIL MARK • 88%', fps: '38 FPS • Low Battery', note: 'Because it practiced on sun-glare images, the model still recognizes the mark shape.' }
+      },
+      moss: {
+        overlay: 'linear-gradient(135deg, rgba(45,90,39,0.55) 0%, transparent 65%)',
+        blazeOpacity: 0.55,
+        baseline: { conf: '38% — Missed Sign', color: '#EF4444', text: 'BARK ONLY • 38%', fps: '40 FPS • Low Battery', note: 'Moss and leaves cover half the paint, fooling a model trained only on clean signs.' },
+        proposed: { conf: '85% — Locked On', color: '#22C55E', text: 'TRAIL MARK • 85%', fps: '38 FPS • Low Battery', note: 'The two-part brain spots the visible edge of the blaze even when moss covers part of it.' }
+      },
+      rain: {
+        overlay: 'repeating-linear-gradient(105deg, rgba(200,220,235,0.28) 0px, rgba(200,220,235,0.28) 2px, transparent 2px, transparent 10px)',
+        blazeOpacity: 0.62,
+        baseline: { conf: '29% — Blur Error', color: '#EF4444', text: 'BLURRED • 29%', fps: '39 FPS • Low Battery', note: 'Raindrops and walking motion blur the edges, causing the standard model to drop the marker.' },
+        proposed: { conf: '83% — Locked On', color: '#22C55E', text: 'TRAIL MARK • 83%', fps: '37 FPS • Low Battery', note: 'Motion-blur training keeps the bounding box steady while you walk in the rain.' }
+      },
+      snow: {
+        overlay: 'rgba(248, 250, 252, 0.92)',
+        blazeOpacity: 0.06,
+        baseline: { conf: '0% — Blocked by Snow', color: '#EF4444', text: 'NO VIEW • 0%', fps: 'Safety Limit Reached', note: 'Honest limit: heavy snow completely covers the sign, so no camera can see it.' },
+        proposed: { conf: '0% — Blocked by Snow', color: '#EF4444', text: 'USE COMPASS BACKUP', fps: 'Safety Limit Reached', note: 'Honest limit: when a blizzard hides the tree mark, the phone switches to compass and step sensors.' }
       }
+    };
 
-      /* --------------------------------------------------------------------- */
-      /* 3. INTERACTIVE WEATHER & TRAIL MARKER TEST                            */
-      /* --------------------------------------------------------------------- */
-      function initWildernessSimulator() {
-        const canvas = document.getElementById('wilderness-sim-canvas');
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
+    function updateSimulator() {
+      const w = simData[simWeather];
+      const info = w[simModel];
+      document.getElementById('weather-overlay').style.background = w.overlay;
+      document.getElementById('blaze-mark').style.opacity = w.blazeOpacity;
 
-        let selectedModel = 'dualhead';
-        let selectedWeather = 'clean';
+      const box = document.getElementById('detect-box');
+      const label = document.getElementById('detect-label');
+      box.style.borderColor = info.color;
+      label.style.background = info.color;
+      label.style.color = info.color === '#22C55E' ? '#052E16' : '#FFFFFF';
+      label.textContent = info.text;
 
-        const badgeModel = document.getElementById('sim-badge-model');
-        const badgeStatus = document.getElementById('sim-badge-status');
-        const metricConf = document.getElementById('metric-conf');
-        const metricIou = document.getElementById('metric-iou');
-        const metricFps = document.getElementById('metric-fps');
-        const metricBattery = document.getElementById('metric-battery');
-        const explanationEl = document.getElementById('sim-explanation');
+      const confEl = document.getElementById('metric-conf');
+      confEl.textContent = info.conf;
+      confEl.style.color = info.color === '#22C55E' ? 'var(--forest)' : 'var(--warn)';
+      document.getElementById('metric-fps').textContent = info.fps;
+      document.getElementById('metric-note').textContent = info.note;
+    }
 
-        const scenarios = {
-          clean: {
-            baseline: {
-              conf: '95.4%',
-              iou: '92%',
-              fps: '41 FPS',
-              battery: 'Low',
-              locked: true,
-              statusText: 'Marker Found',
-              desc: 'On a clear day, the standard small model works fine because the blue trail paint is bright and easy to see.'
-            },
-            dualhead: {
-              conf: '97.6%',
-              iou: '96%',
-              fps: '38 FPS',
-              battery: 'Low',
-              locked: true,
-              statusText: 'Marker Found',
-              desc: 'On a clear day, my two-part MobileNetV2 model locks onto the blue trail marker right away with 97.6% certainty.'
-            }
-          },
-          glare: {
-            baseline: {
-              conf: '41.2%',
-              iou: '34%',
-              fps: '41 FPS',
-              battery: 'Low',
-              locked: false,
-              statusText: 'Box Slipping',
-              desc: 'Bright afternoon sunlight washes out the blue color. Because the standard model was shrunk using only clean photos, its box slips off the tree.'
-            },
-            dualhead: {
-              conf: '91.8%',
-              iou: '89%',
-              fps: '38 FPS',
-              battery: 'Low',
-              locked: true,
-              statusText: 'Marker Found',
-              desc: 'Because my model was trained with low-contrast and glare filters, it recognizes the shape of the marker on the bark even in bright sun.'
-            }
-          },
-          moss: {
-            baseline: {
-              conf: '36.5%',
-              iou: '28%',
-              fps: '41 FPS',
-              battery: 'Low',
-              locked: false,
-              statusText: 'Missed Marker',
-              desc: 'When green moss and leaves cover half of the paint, the standard small model cannot tell that a trail marker is still there.'
-            },
-            dualhead: {
-              conf: '89.4%',
-              iou: '86%',
-              fps: '38 FPS',
-              battery: 'Low',
-              locked: true,
-              statusText: 'Marker Found',
-              desc: 'Trained on weathered outdoor markers, the two parts of the model work together to find the rest of the marker under the moss.'
-            }
-          },
-          rain: {
-            baseline: {
-              conf: '31.0%',
-              iou: '21%',
-              fps: '40 FPS',
-              battery: 'Low',
-              locked: false,
-              statusText: 'Lost in Blur',
-              desc: 'Raindrops and walking movement blur the camera picture, causing the standard model to lose track of the trail marker.'
-            },
-            dualhead: {
-              conf: '87.9%',
-              iou: '84%',
-              fps: '37 FPS',
-              battery: 'Low',
-              locked: true,
-              statusText: 'Marker Found',
-              desc: 'Training with added motion blur helps the model keep a steady box around the marker even while you are walking in the rain.'
-            }
-          },
-          blizzard: {
-            baseline: {
-              conf: '0.0%',
-              iou: '0%',
-              fps: '40 FPS',
-              battery: 'Low',
-              locked: false,
-              statusText: 'Blocked by Snow',
-              desc: 'Limit Reached: Six inches of snow completely covers the paint on the tree. A phone camera cannot see through solid snow.'
-            },
-            dualhead: {
-              conf: '4.2%',
-              iou: '0%',
-              fps: '37 FPS',
-              battery: 'Low',
-              locked: false,
-              statusText: 'Blocked by Snow',
-              desc: 'Honest Limit: When heavy snow completely covers the marker, the app warns the hiker and relies on the phone compass and motion sensors instead.'
-            }
-          }
-        };
-
-        function updateUI() {
-          const data = scenarios[selectedWeather][selectedModel];
-          badgeModel.textContent = selectedModel === 'dualhead'
-            ? 'Model: My Two-Part MobileNetV2'
-            : 'Model: Standard Small Model';
-
-          badgeStatus.textContent = data.statusText;
-          if (data.locked) {
-            badgeStatus.className = 'px-3 py-1 rounded-lg bg-pine-700 text-white text-xs font-semibold shadow-sm';
-          } else {
-            badgeStatus.className = 'px-3 py-1 rounded-lg bg-clay-600 text-white text-xs font-semibold shadow-sm';
-          }
-
-          metricConf.textContent = data.conf;
-          metricIou.textContent = data.iou;
-          metricFps.textContent = data.fps;
-          metricBattery.textContent = data.battery;
-          explanationEl.textContent = data.desc;
-        }
-
-        document.querySelectorAll('.model-toggle-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            selectedModel = btn.dataset.model;
-            document.querySelectorAll('.model-toggle-btn').forEach((b) => {
-              const active = b.dataset.model === selectedModel;
-              b.className = active
-                ? 'model-toggle-btn p-3.5 rounded-xl text-left border-2 border-pine-700 bg-pine-50 text-ink transition'
-                : 'model-toggle-btn p-3.5 rounded-xl text-left border border-borderwarm bg-paper text-ink hover:bg-stonewarm transition';
-            });
-            updateUI();
-          });
-        });
-
-        document.querySelectorAll('.weather-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            selectedWeather = btn.dataset.weather;
-            document.querySelectorAll('.weather-btn').forEach((b) => {
-              const active = b.dataset.weather === selectedWeather;
-              b.className = active
-                ? 'weather-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 border-ink bg-ink text-white text-sm font-medium transition'
-                : 'weather-btn w-full flex items-center justify-between px-4 py-3 rounded-xl border border-borderwarm bg-white text-ink hover:bg-stonewarm text-sm font-medium transition';
-            });
-            updateUI();
-          });
-        });
-
-        let tick = 0;
-        function renderSimCanvas() {
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          const w = canvas.clientWidth;
-          const h = canvas.clientHeight;
-          if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-            canvas.width = w * dpr;
-            canvas.height = h * dpr;
-          }
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-          // Daylight Forest Backdrop
-          ctx.fillStyle = selectedWeather === 'glare' ? '#F3F1E8' : '#E7ECE4';
-          ctx.fillRect(0, 0, w, h);
-
-          // Forest Ground
-          ctx.fillStyle = selectedWeather === 'blizzard' ? '#F1F5F9' : '#D3DDD0';
-          ctx.fillRect(0, h * 0.74, w, h * 0.26);
-
-          const swayX = (selectedWeather === 'rain' && !reducedMotion) ? Math.sin(tick * 0.14) * 6 : 0;
-          const swayY = (selectedWeather === 'rain' && !reducedMotion) ? Math.cos(tick * 0.28) * 3 : 0;
-
-          // Background Trees
-          ctx.fillStyle = '#BAC6B6';
-          ctx.fillRect(w * 0.14 + swayX * 0.4, h * 0.08, 26, h * 0.72);
-          ctx.fillRect(w * 0.82 + swayX * 0.4, h * 0.05, 32, h * 0.74);
-
-          // Main Center Tree Trunk
-          const trunkW = Math.min(110, w * 0.22);
-          const trunkX = w * 0.5 - trunkW / 2 + swayX;
-          ctx.fillStyle = '#6E6259';
-          ctx.fillRect(trunkX, 0, trunkW, h * 0.86);
-
-          // Bark lines
-          ctx.strokeStyle = 'rgba(44, 38, 34, 0.35)';
-          ctx.lineWidth = 2;
-          for (let i = 1; i < 5; i++) {
-            ctx.beginPath();
-            ctx.moveTo(trunkX + (trunkW / 5) * i, 0);
-            ctx.lineTo(trunkX + (trunkW / 5) * i + 3, h * 0.86);
-            ctx.stroke();
-          }
-
-          // Painted Blue Trail Marker
-          const blazeW = trunkW * 0.34;
-          const blazeH = blazeW * 1.85;
-          const blazeX = w * 0.5 - blazeW / 2 + swayX;
-          const blazeY = h * 0.45 - blazeH / 2 + swayY;
-
-          ctx.fillStyle = selectedWeather === 'glare' ? 'rgba(91, 143, 185, 0.55)' : '#2B5B84';
-          ctx.beginPath();
-          ctx.roundRect(blazeX, blazeY, blazeW, blazeH, 3);
-          ctx.fill();
-
-          // Weather Overlays
-          if (selectedWeather === 'moss') {
-            ctx.fillStyle = 'rgba(77, 114, 78, 0.85)';
-            ctx.beginPath();
-            ctx.ellipse(blazeX + blazeW * 0.25, blazeY + blazeH * 0.35, blazeW * 0.65, blazeH * 0.32, 0.3, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.ellipse(blazeX + blazeW * 0.75, blazeY + blazeH * 0.7, blazeW * 0.55, blazeH * 0.28, -0.2, 0, Math.PI * 2);
-            ctx.fill();
-          } else if (selectedWeather === 'glare') {
-            const sunGrad = ctx.createRadialGradient(w * 0.65, h * 0.22, 10, w * 0.55, h * 0.4, w * 0.45);
-            sunGrad.addColorStop(0, 'rgba(255, 253, 235, 0.85)');
-            sunGrad.addColorStop(0.5, 'rgba(254, 249, 195, 0.35)');
-            sunGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
-            ctx.fillStyle = sunGrad;
-            ctx.fillRect(0, 0, w, h);
-          } else if (selectedWeather === 'rain') {
-            ctx.strokeStyle = 'rgba(43, 91, 132, 0.45)';
-            ctx.lineWidth = 1.5;
-            for (let r = 0; r < 40; r++) {
-              const rx = ((r * 73 + tick * 6) % w);
-              const ry = ((r * 41 + tick * 14) % h);
-              ctx.beginPath();
-              ctx.moveTo(rx, ry);
-              ctx.lineTo(rx - 5, ry + 16);
-              ctx.stroke();
-            }
-          } else if (selectedWeather === 'blizzard') {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.ellipse(w * 0.5, h * 0.47, trunkW * 0.72, blazeH * 0.95, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#CBD5E1';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            ctx.fillStyle = '#FFFFFF';
-            for (let s = 0; s < 50; s++) {
-              const sx = (s * 59 + Math.sin(tick * 0.04 + s) * 18) % w;
-              const sy = (s * 37 + tick * 2.5) % h;
-              ctx.beginPath();
-              ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
-
-          // Detection Bounding Box
-          const currentData = scenarios[selectedWeather][selectedModel];
-          if (selectedWeather !== 'blizzard') {
-            const jitterX = (!currentData.locked && !reducedMotion) ? Math.sin(tick * 0.22) * 24 : 0;
-            const jitterY = (!currentData.locked && !reducedMotion) ? Math.cos(tick * 0.17) * 16 : 0;
-
-            const boxX = blazeX - 12 + jitterX;
-            const boxY = blazeY - 12 + jitterY;
-            const boxW = blazeW + 24;
-            const boxH = blazeH + 24;
-
-            ctx.strokeStyle = currentData.locked ? '#1E4D3B' : '#C85A32';
-            ctx.lineWidth = 2.5;
-            ctx.setLineDash(currentData.locked ? [] : [6, 4]);
-            ctx.strokeRect(boxX, boxY, boxW, boxH);
-            ctx.setLineDash([]);
-
-            ctx.fillStyle = currentData.locked ? '#1E4D3B' : '#C85A32';
-            ctx.fillRect(boxX, boxY - 22, 126, 20);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '600 11px "Inter", sans-serif';
-            ctx.fillText(`Marker: ${currentData.conf}`, boxX + 8, boxY - 8);
-          } else {
-            ctx.strokeStyle = '#C85A32';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([6, 5]);
-            ctx.strokeRect(w * 0.5 - 88, h * 0.45 - 38, 176, 76);
-            ctx.setLineDash([]);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(w * 0.5 - 84, h * 0.45 - 18, 168, 36);
-            ctx.fillStyle = '#C85A32';
-            ctx.font = '600 11px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('Blocked by Snow', w * 0.5, h * 0.45 - 2);
-            ctx.fillStyle = '#1E4D3B';
-            ctx.fillText('Using Phone Compass', w * 0.5, h * 0.45 + 13);
-            ctx.textAlign = 'left';
-          }
-
-          if (!reducedMotion) tick++;
-          requestAnimationFrame(renderSimCanvas);
-        }
-
-        updateUI();
-        renderSimCanvas();
-      }
-
-      window.addEventListener('load', () => {
-        initHeroTopo();
-        init3DPrototype();
-        initWildernessSimulator();
+    document.querySelectorAll('#model-btns .sim-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#model-btns .sim-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        simModel = btn.dataset.model;
+        updateSimulator();
       });
-    })();
+    });
+
+    document.querySelectorAll('#weather-btns .sim-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#weather-btns .sim-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        simWeather = btn.dataset.weather;
+        updateSimulator();
+      });
+    });
+
+    updateSimulator();
   </script>
 </body>
 </html>
